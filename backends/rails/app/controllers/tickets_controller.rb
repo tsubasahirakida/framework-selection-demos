@@ -6,6 +6,11 @@ class TicketsController < ApplicationController
 
       tickets = tickets.where(status: params[:status])
     end
+    if params.key?(:priority)
+      return render_invalid([ :priority ]) unless Ticket.priorities.key?(params[:priority])
+
+      tickets = tickets.where(priority: params[:priority])
+    end
     render json: tickets
   end
 
@@ -20,8 +25,8 @@ class TicketsController < ApplicationController
 
   def update
     ticket = Ticket.find(params[:id])
-    attributes = params.permit(:status)
-    return render_invalid([ :status ]) if attributes.empty?
+    attributes = params.permit(:status, :priority)
+    return render_invalid([ :status, :priority ]) if attributes.empty?
 
     ticket.update!(attributes)
     render json: ticket
