@@ -1,0 +1,7 @@
+{
+  "directory": "backends/go",
+  "manifest": "go.mod",
+  "install": "go mod download",
+  "typecheck": "go vet ./...",
+  "start": "go build -o bin/server . && ./bin/server"
+}
