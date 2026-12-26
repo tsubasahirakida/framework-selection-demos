@@ -8,6 +8,7 @@ use sqlx::SqlitePool;
 use crate::auth::Staff;
 use crate::error::ApiError;
 use crate::input::{Field, Input, invalid_fields, is_email, optional, text};
+use crate::mail::{self, Mailer};
 
 // DB の文字列と Rust の列挙型の対応。ここにない値は作れない
 #[derive(Clone, Copy, Serialize, Deserialize, sqlx::Type)]
@@ -218,6 +219,7 @@ pub async fn create(
 
 pub async fn reply(
     State(db): State<SqlitePool>,
+    State(mailer): State<Mailer>,
     staff: Staff,
     Path(id): Path<String>,
     Input(input): Input<Reply>,
@@ -249,7 +251,11 @@ pub async fn reply(
     )
     .fetch_one(&mut *tx)
     .await?;
+    let subject = format!("Re: {}", ticket.subject);
+    mail::enqueue(&mut tx, &ticket.customer_email, &subject, &body).await?;
     tx.commit().await?;
+    // 送るのは別のタスクなので、SMTP の返事を待たずに応答する
+    mailer.wake();
     Ok((StatusCode::CREATED, Json(message)))
 }
 

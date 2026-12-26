@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE mail_jobs SET status = ?, attempts = ?,\n                       next_attempt_at = CAST(unixepoch('subsec') * 1000 AS INTEGER) + ?\n                     WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "1fd99449f96edc72289cea28ac5b557b580c08d9b8d84e24ae5c9e9ca0dcc7ef"
+}

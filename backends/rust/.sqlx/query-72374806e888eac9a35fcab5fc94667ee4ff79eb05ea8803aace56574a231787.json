@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE mail_jobs SET status = 'sent', attempts = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "72374806e888eac9a35fcab5fc94667ee4ff79eb05ea8803aace56574a231787"
+}

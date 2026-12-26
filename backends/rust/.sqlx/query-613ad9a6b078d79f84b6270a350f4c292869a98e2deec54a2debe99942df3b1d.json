@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO mail_jobs (recipient, subject, body, next_attempt_at)\n         VALUES (?, ?, ?, CAST(unixepoch('subsec') * 1000 AS INTEGER))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "613ad9a6b078d79f84b6270a350f4c292869a98e2deec54a2debe99942df3b1d"
+}
