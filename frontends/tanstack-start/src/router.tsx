@@ -7,6 +7,10 @@ export function getRouter() {
     scrollRestoration: true,
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
+    // 読み込み中、エラー、ないページの表示は、ルートごとに書かなければこれになる
+    defaultPendingComponent: () => <p role="status">読み込み中</p>,
+    defaultErrorComponent: () => <p role="alert">エラーが起きました。時間をおいて、もう一度開いてください。</p>,
+    defaultNotFoundComponent: () => <h1>見つかりません</h1>,
   })
 
   return router
