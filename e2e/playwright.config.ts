@@ -20,5 +20,6 @@ export default defineConfig({
   workers: 2,
   timeout: 20_000,
   reporter: 'list',
-  use: { baseURL: process.env.BASE_URL, browserName: 'chromium' },
+  // 画面のサーバは UTC で動かす（scripts/e2e.ts）。時間帯の指定忘れは、表示のずれになって現れる
+  use: { baseURL: process.env.BASE_URL, browserName: 'chromium', timezoneId: 'Asia/Tokyo' },
 })

@@ -63,6 +63,36 @@ test.describe('最初の版: 一覧と1件', () => {
 
     await open(page, '/tickets?status=closed')
     await onlyClosed()
+
+    await select(page, '状態').selectOption({ label: 'すべて' })
+    await expect(page).toHaveURL(/\/tickets$/)
+    await expect(row(page, opened.subject)).toBeVisible()
+  })
+
+  test('一覧は新しい順', async ({ page }) => {
+    const older = await createTicket()
+    const newer = await createTicket()
+    await openStaff(page, '/tickets')
+    await expect(row(page, older.subject)).toBeVisible()
+    const rows = await page.getByRole('row').allTextContents()
+    const position = (subject: string) => rows.findIndex((text) => text.includes(subject))
+    expect(position(newer.subject)).toBeLessThan(position(older.subject))
+  })
+
+  test('受付日時は日本時間で、開いたときにエラーが出ない', async ({ page }) => {
+    const ticket = await createTicket()
+    // ないページや未ログインでブラウザが出す、通信の失敗の表示は数えない
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text())
+    })
+
+    await openStaff(page, '/tickets')
+    const time = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: 'numeric', minute: '2-digit' })
+    await expect(row(page, ticket.subject)).toContainText(time.format(new Date(ticket.createdAt)))
+    for (const path of [`/tickets/${ticket.id}`, '/faqs', '/faqs/password-reset', '/contact']) await open(page, path)
+    expect(errors).toEqual([])
   })
 
   test('返信すると、読み込み直さずに本文と状態が新しくなる。一覧も新しい', async ({ page }) => {

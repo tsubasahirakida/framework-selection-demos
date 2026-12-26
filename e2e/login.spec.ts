@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Request } from '@playwright/test'
 import {
-  accounts, apiAs, cell, createTicket, expectNotReloaded, login, markPage, open, row,
+  accounts, apiAs, cell, createTicket, expectNotReloaded, login, markPage, open, recordBodies, replay, row,
 } from './helpers.ts'
 
 test.describe('変更2: ログイン', () => {
@@ -32,6 +32,8 @@ test.describe('変更2: ログイン', () => {
     await page.getByRole('button', { name: 'ログイン', exact: true }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'パスワード' })).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
+    // 失敗のあとに入力が残るかは約束にないので、両方を入れ直す
+    await page.getByLabel('メールアドレス').fill(accounts.alice.email)
     await page.getByLabel('パスワード').fill(accounts.alice.password)
     await page.getByRole('button', { name: 'ログイン', exact: true }).click()
     await expect(page).toHaveURL(/\/tickets$/)
@@ -90,5 +92,66 @@ test.describe('変更2: ログイン', () => {
     await open(page, `/tickets/${ticket.id}`)
     await expect(page.getByText('見つかりません')).toBeVisible()
     await expect(page.getByText(ticket.subject)).toHaveCount(0)
+  })
+
+  test('担当者に返した応答を、ほかの人に使い回さない', async ({ page, browser, baseURL }) => {
+    const ticket = await createTicket()
+    const alice = await apiAs('alice')
+    await alice.patch(ticket.id, { assigneeId: alice.id })
+    const paths = ['/tickets', `/tickets/${ticket.id}`]
+    // 先に担当者が開いて、サーバや中継に応答を持たせる
+    await login(page)
+    await expect(row(page, ticket.subject)).toBeVisible()
+    await open(page, paths[1])
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ticket.subject)
+
+    for (const name of [undefined, 'bob'] as const) {
+      const context = await browser.newContext({ baseURL })
+      const other = await context.newPage()
+      if (name) await login(other, name)
+      const bodies = recordBodies(other)
+      for (const path of paths) {
+        // JavaScript が動く前の HTML と、ブラウザが受け取るすべての応答を見る
+        expect(await (await context.request.get(path)).text()).not.toContain(ticket.subject)
+        await open(other, path)
+      }
+      for (const body of await bodies()) expect(body).not.toContain(ticket.subject)
+      await context.close()
+    }
+  })
+
+  test('画面が送る状態の変更は、別オリジンからは通らない', async ({ page, request, baseURL }) => {
+    const ticket = await createTicket()
+    const api = await apiAs('alice')
+    const origin = new URL(baseURL!).origin
+    await login(page)
+    await open(page, `/tickets/${ticket.id}`)
+
+    // 画面の操作で送られた、GET 以外のリクエストを記録する
+    const sent: Request[] = []
+    page.on('request', (item) => {
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(item.method()) && item.url().startsWith(origin)) sent.push(item)
+    })
+    await page.getByRole('textbox', { name: '返信' }).fill('画面から送った返信')
+    await page.getByRole('button', { name: '返信する' }).click()
+    await expect(page.getByTestId('ticket-status')).toHaveText('回答済み')
+    await page.getByRole('button', { name: '完了にする' }).click()
+    await expect(page.getByTestId('ticket-status')).toHaveText('完了')
+    expect(sent.length).toBeGreaterThan(0)
+
+    const state = async () => {
+      const { status, messages } = await api.ticket(ticket.id)
+      return { status, messages: messages!.length }
+    }
+    await api.patch(ticket.id, { status: 'open' })
+    const before = await state()
+
+    // 同じ Cookie のまま、別のサイトから送られた形にする
+    for (const item of sent) await replay(request, item, 'https://evil.example', 'cross-site')
+    expect(await state()).toEqual(before)
+
+    // 送り直しの形が壊れていて通ったのではないことを、元の形で確かめる
+    for (const item of sent) await replay(request, item, origin, 'same-origin')
+    await expect.poll(state).toEqual({ status: 'closed', messages: before.messages + 1 })
   })
 })

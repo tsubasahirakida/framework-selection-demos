@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page, type Request } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
 export const change = Number(process.env.CHANGE ?? '0')
@@ -11,7 +11,15 @@ export const accounts = {
 
 export const unique = (label: string) => `${label} ${randomUUID().slice(0, 8)}`
 
-export type Ticket = { id: number; subject: string; status: string; priority?: string; assigneeId?: number | null }
+export type Ticket = {
+  id: number
+  subject: string
+  status: string
+  createdAt: string
+  priority?: string
+  assigneeId?: number | null
+  messages?: unknown[]
+}
 
 // 準備と確認は、画面を通さず API に直接送る
 export async function apiAs(name: keyof typeof accounts = 'alice') {
@@ -47,6 +55,30 @@ export async function createTicket(subject = unique('ログインできません
 
 export async function apiFaq(slug: string) {
   return (await (await fetch(`${apiUrl()}/faqs/${slug}`)).json()) as { slug: string; title: string; body: string }
+}
+
+// このあとブラウザが受け取る応答の本文を集める
+export function recordBodies(page: Page) {
+  const received: Promise<string>[] = []
+  page.on('response', (response) => received.push(response.text().catch(() => '')))
+  return async () => {
+    expect(received.length).toBeGreaterThan(0)
+    return Promise.all(received)
+  }
+}
+
+// 記録したリクエストを、Origin と Sec-Fetch-Site だけ指定して送り直す
+export async function replay(request: APIRequestContext, sent: Request, origin: string, site: string) {
+  const headers = await sent.allHeaders()
+  for (const name of Object.keys(headers)) {
+    if (name.startsWith(':') || name === 'host' || name === 'content-length') delete headers[name]
+  }
+  await request.fetch(sent.url(), {
+    method: sent.method(),
+    headers: { ...headers, origin, 'sec-fetch-site': site },
+    data: sent.postDataBuffer() ?? undefined,
+    maxRedirects: 0,
+  })
 }
 
 // サーバで作った HTML は、JavaScript が動き出す前に操作できてしまうので、通信が落ち着くまで待つ

@@ -50,7 +50,8 @@ try {
   }))
 
   const port = await freePort()
-  const env = { API_URL: apiUrl, PORT: String(port) }
+  // TZ を UTC にして、サーバとブラウザ（日本時間）で時間帯が違う状態を作る
+  const env = { API_URL: apiUrl, PORT: String(port), TZ: 'UTC' }
   if (frontend.build && (await run(frontend.build, [], env, { cwd, shell: true })) !== 0) {
     throw new Error(`ビルドに失敗しました: ${frontend.build}`)
   }
