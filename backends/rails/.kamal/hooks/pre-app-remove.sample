@@ -1,3 +1,0 @@
-#!/usr/bin/env sh
-
-echo "Removing app from $KAMAL_HOSTS..."
