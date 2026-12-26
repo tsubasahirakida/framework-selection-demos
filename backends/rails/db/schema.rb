@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_201808) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_201902) do
   create_table "faqs", force: :cascade do |t|
     t.string "slug", null: false
     t.string "title", null: false
@@ -35,6 +35,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_201808) do
     t.string "status", default: "open", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "priority", default: "normal", null: false
   end
 
   add_foreign_key "messages", "tickets"
