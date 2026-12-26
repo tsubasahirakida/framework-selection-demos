@@ -1,0 +1,7 @@
+{
+  "directory": "backends/rails",
+  "manifest": "Gemfile",
+  "install": "bundle config set --local path \"${DEMO_BUNDLE_PATH:-vendor/bundle}\" && bundle install",
+  "typecheck": "bin/rubocop && bin/rails zeitwerk:check",
+  "start": "export RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 SOLID_QUEUE_IN_PUMA=true && bin/rails db:prepare db:seed && exec bin/rails server -b 127.0.0.1"
+}
