@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE tickets SET status = 'answered' WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "b1f76170f2fcac3eba007d877fb10c69eb8ccaa15aa9568104c7e2af8dd7bb79"
+}

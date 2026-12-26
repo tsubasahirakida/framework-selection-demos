@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO tickets (subject, customer_email, created_at)\n         VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "155de1ebcc8456ba6c986bfb1aae67f1e70f124ff1d8e8c4f3b52fe84cfa582b"
+}
