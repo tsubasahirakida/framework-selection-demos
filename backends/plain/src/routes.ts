@@ -3,10 +3,17 @@ import type { DatabaseSync } from 'node:sqlite'
 import { authenticate, currentUser, endSession, isCrossOrigin, startSession, userExists } from './auth.ts'
 import { findFaq, listFaqs } from './faqs.ts'
 import { forbidden, HttpError, invalid, notFound, readJson, send, unauthorized, type Reply } from './http.ts'
+import type { Mailer } from './mail.ts'
 import { addStaffReply, canSee, createTicket, findTicket, listMessages, listTickets, updateTicket } from './tickets.ts'
 import { parseLogin, parseNewTicket, parsePriority, parseReply, parseStatus, parseTicketPatch } from './validate.ts'
 
-type Context = { req: IncomingMessage; db: DatabaseSync; url: URL; params: Record<string, string | undefined> }
+type Context = {
+  req: IncomingMessage
+  db: DatabaseSync
+  mailer: Mailer
+  url: URL
+  params: Record<string, string | undefined>
+}
 type Route = [method: string, path: string, handler: (context: Context) => Reply | Promise<Reply>]
 
 const ok = (body: unknown, status = 200): Reply => ({ status, body })
@@ -60,7 +67,11 @@ const routes: Route[] = [
   ['POST', '/tickets/:id/messages', async (context) => {
     const ticket = requireTicket(context)
     const { body } = parseReply(await readJson(context.req))
-    return ok(addStaffReply(context.db, ticket.id, body), 201)
+    const message = addStaffReply(context.db, ticket.id, body, () => {
+      context.mailer.enqueue(ticket.customerEmail, `Re: ${ticket.subject}`, body)
+    })
+    context.mailer.wake()
+    return ok(message, 201)
   }],
   ['PATCH', '/tickets/:id', async (context) => {
     const ticket = requireTicket(context)
@@ -72,21 +83,21 @@ const routes: Route[] = [
 
 const compiled = routes.map(([method, pathname, handler]) => ({ method, pattern: new URLPattern({ pathname }), handler }))
 
-async function route(db: DatabaseSync, req: IncomingMessage): Promise<Reply> {
+async function route(db: DatabaseSync, mailer: Mailer, req: IncomingMessage): Promise<Reply> {
   // どのルートよりも先に断る
   if (isCrossOrigin(req)) throw forbidden()
   const url = new URL(req.url ?? '/', 'http://localhost')
   for (const { method, pattern, handler } of compiled) {
     const match = req.method === method ? pattern.exec({ pathname: url.pathname }) : null
-    if (match) return handler({ req, db, url, params: match.pathname.groups })
+    if (match) return handler({ req, db, mailer, url, params: match.pathname.groups })
   }
   throw notFound()
 }
 
-export function createHandler(db: DatabaseSync) {
+export function createHandler(db: DatabaseSync, mailer: Mailer) {
   return async (req: IncomingMessage, res: ServerResponse) => {
     try {
-      send(res, await route(db, req))
+      send(res, await route(db, mailer, req))
     } catch (error) {
       if (error instanceof HttpError) return send(res, error.reply)
       console.error(error)

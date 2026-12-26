@@ -85,9 +85,11 @@ export function createTicket(db: DatabaseSync, input: { subject: string; custome
   })
 }
 
-export function addStaffReply(db: DatabaseSync, ticketId: number, body: string) {
+// alsoSave は、返信と一緒に保存したいものを書く場所
+export function addStaffReply(db: DatabaseSync, ticketId: number, body: string, alsoSave: () => void) {
   return transaction(db, () => {
     db.prepare("UPDATE tickets SET status = 'answered' WHERE id = ?").run(ticketId)
+    alsoSave()
     return addMessage(db, ticketId, 'staff', body)
   })
 }

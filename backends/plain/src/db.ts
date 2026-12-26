@@ -36,6 +36,18 @@ const migrations = [
   );
   ALTER TABLE tickets ADD COLUMN assignee_id INTEGER REFERENCES users (id);
   `,
+  // 変更3：送るメール
+  `
+  CREATE TABLE mail_jobs (
+    id INTEGER PRIMARY KEY,
+    recipient TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER NOT NULL
+  );
+  `,
 ]
 
 export function transaction<T>(db: DatabaseSync, work: () => T): T {
