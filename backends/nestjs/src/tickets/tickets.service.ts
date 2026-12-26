@@ -4,9 +4,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
 import { and, asc, desc, eq, isNull, or } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
 import { messages, tickets } from '../db/schema.js';
+import {
+  replyMailQueue,
+  type ReplyMail,
+} from '../reply-mail/reply-mail.queue.js';
 import { UsersService } from '../users/users.service.js';
 import type {
   CreateReplyDto,
@@ -20,6 +26,7 @@ export class TicketsService {
   constructor(
     @InjectDrizzle() private readonly db: Db,
     private readonly usersService: UsersService,
+    @InjectQueue(replyMailQueue) private readonly mailQueue: Queue<ReplyMail>,
   ) {}
 
   create({ subject, customerEmail, body }: CreateTicketDto) {
@@ -63,9 +70,9 @@ export class TicketsService {
     return { ...ticket, messages: thread };
   }
 
-  reply(userId: number, id: number, { body }: CreateReplyDto) {
-    this.findOne(userId, id);
-    return this.db.transaction((tx) => {
+  async reply(userId: number, id: number, { body }: CreateReplyDto) {
+    const ticket = this.findOne(userId, id);
+    const message = this.db.transaction((tx) => {
       tx.update(tickets)
         .set({ status: 'answered' })
         .where(eq(tickets.id, id))
@@ -76,6 +83,13 @@ export class TicketsService {
         .returning()
         .get();
     });
+    // ジョブは Redis に積む。DB の保存とは別の書き込みで、1つのトランザクションにはならない
+    await this.mailQueue.add('reply', {
+      to: ticket.customerEmail,
+      subject: `Re: ${ticket.subject}`,
+      text: body,
+    });
+    return message;
   }
 
   update(userId: number, id: number, dto: UpdateTicketDto) {
