@@ -32,11 +32,16 @@ export class TicketsService {
     });
   }
 
-  list({ status }: ListTicketsQuery) {
+  list({ status, priority }: ListTicketsQuery) {
     return this.db
       .select()
       .from(tickets)
-      .where(and(status ? eq(tickets.status, status) : undefined))
+      .where(
+        and(
+          status ? eq(tickets.status, status) : undefined,
+          priority ? eq(tickets.priority, priority) : undefined,
+        ),
+      )
       .orderBy(desc(tickets.createdAt), desc(tickets.id))
       .all();
   }
@@ -67,12 +72,14 @@ export class TicketsService {
     });
   }
 
-  update(id: number, { status }: UpdateTicketDto) {
+  update(id: number, { status, priority }: UpdateTicketDto) {
     this.findOne(id);
-    if (!status) throw new BadRequestException({ fields: ['status'] });
+    if (!status && !priority) {
+      throw new BadRequestException({ fields: ['status', 'priority'] });
+    }
     return this.db
       .update(tickets)
-      .set({ status })
+      .set({ status, priority })
       .where(eq(tickets.id, id))
       .returning()
       .get();

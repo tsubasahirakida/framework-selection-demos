@@ -7,7 +7,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { statuses } from '../db/schema.js';
+import { priorities, statuses } from '../db/schema.js';
 
 export class CreateTicketDto {
   // 空白だけも不正にする
@@ -37,6 +37,10 @@ export class ListTicketsQuery {
   @IsOptional()
   @IsIn(statuses)
   status?: (typeof statuses)[number];
+
+  @IsOptional()
+  @IsIn(priorities)
+  priority?: (typeof priorities)[number];
 }
 
 export class UpdateTicketDto {
@@ -44,4 +48,8 @@ export class UpdateTicketDto {
   @ValidateIf((dto: UpdateTicketDto) => dto.status !== undefined)
   @IsIn(statuses)
   status?: (typeof statuses)[number];
+
+  @ValidateIf((dto: UpdateTicketDto) => dto.priority !== undefined)
+  @IsIn(priorities)
+  priority?: (typeof priorities)[number];
 }

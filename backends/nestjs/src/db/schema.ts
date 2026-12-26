@@ -1,6 +1,7 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const statuses = ['open', 'answered', 'closed'] as const;
+export const priorities = ['low', 'normal', 'high'] as const;
 
 const createdAt = () =>
   text('created_at')
@@ -20,6 +21,7 @@ export const tickets = sqliteTable('tickets', {
   customerEmail: text('customer_email').notNull(),
   status: text('status', { enum: statuses }).notNull().default('open'),
   createdAt: createdAt(),
+  priority: text('priority', { enum: priorities }).notNull().default('normal'),
 });
 
 export const messages = sqliteTable('messages', {
