@@ -1,0 +1,7 @@
+{
+  "directory": "backends/fastapi",
+  "manifest": "pyproject.toml",
+  "install": "python3 -m venv --without-pip .venv && .venv/bin/python -m ensurepip && .venv/bin/python -m pip install --quiet -r requirements.lock",
+  "typecheck": ".venv/bin/python -m mypy",
+  "start": ".venv/bin/alembic upgrade head && .venv/bin/fastapi run --host 127.0.0.1 --port $PORT"
+}
