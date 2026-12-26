@@ -1,5 +1,5 @@
 import { invalid } from './http.ts'
-import { statuses, type Status } from './tickets.ts'
+import { priorities, statuses, type Priority, type Status } from './tickets.ts'
 
 type Input = Record<string, unknown>
 
@@ -37,6 +37,16 @@ export function parseStatus(value: unknown): Status {
   return status
 }
 
+export function parsePriority(value: unknown): Priority {
+  const priority = priorities.find((item) => item === value)
+  if (!priority) throw invalid(['priority'])
+  return priority
+}
+
+// 送られた項目だけを返す。1つもなければ 400
 export function parseTicketPatch(input: Input) {
-  return { status: parseStatus(input.status) }
+  const status = input.status === undefined ? undefined : parseStatus(input.status)
+  const priority = input.priority === undefined ? undefined : parsePriority(input.priority)
+  if (!status && !priority) throw invalid(['status', 'priority'])
+  return { status, priority }
 }

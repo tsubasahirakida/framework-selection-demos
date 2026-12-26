@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { findFaq, listFaqs } from './faqs.ts'
 import { HttpError, notFound, readJson, send, type Reply } from './http.ts'
 import { addStaffReply, createTicket, findTicket, listMessages, listTickets, updateTicket } from './tickets.ts'
-import { parseNewTicket, parseReply, parseStatus, parseTicketPatch } from './validate.ts'
+import { parseNewTicket, parsePriority, parseReply, parseStatus, parseTicketPatch } from './validate.ts'
 
 type Context = { req: IncomingMessage; db: DatabaseSync; url: URL; params: Record<string, string | undefined> }
 type Route = [method: string, path: string, handler: (context: Context) => Reply | Promise<Reply>]
@@ -27,7 +27,11 @@ const routes: Route[] = [
   ['POST', '/tickets', async ({ req, db }) => ok(createTicket(db, parseNewTicket(await readJson(req))), 201)],
   ['GET', '/tickets', ({ db, url }) => {
     const status = url.searchParams.get('status')
-    return ok(listTickets(db, { status: status === null ? undefined : parseStatus(status) }))
+    const priority = url.searchParams.get('priority')
+    return ok(listTickets(db, {
+      status: status === null ? undefined : parseStatus(status),
+      priority: priority === null ? undefined : parsePriority(priority),
+    }))
   }],
   ['GET', '/tickets/:id', (context) => {
     const ticket = requireTicket(context)

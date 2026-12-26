@@ -3,12 +3,15 @@ import { transaction } from './db.ts'
 
 export const statuses = ['open', 'answered', 'closed'] as const
 export type Status = (typeof statuses)[number]
+export const priorities = ['low', 'normal', 'high'] as const
+export type Priority = (typeof priorities)[number]
 
 export type Ticket = {
   id: number
   subject: string
   customerEmail: string
   status: Status
+  priority: Priority
   createdAt: string
 }
 
@@ -21,13 +24,14 @@ export type Message = {
 }
 
 // DB の列名（snake_case）と、API のキー（camelCase）の対応はここで書く
-type TicketRow = { id: number; subject: string; customer_email: string; status: Status; created_at: string }
+type TicketRow = { id: number; subject: string; customer_email: string; status: Status; priority: Priority; created_at: string }
 
 const toTicket = (row: TicketRow): Ticket => ({
   id: row.id,
   subject: row.subject,
   customerEmail: row.customer_email,
   status: row.status,
+  priority: row.priority,
   createdAt: row.created_at,
 })
 
@@ -36,10 +40,14 @@ export function findTicket(db: DatabaseSync, id: number) {
   return row && toTicket(row)
 }
 
-export function listTickets(db: DatabaseSync, filter: { status?: Status }) {
+export function listTickets(db: DatabaseSync, filter: { status?: Status; priority?: Priority }) {
   const rows = db
-    .prepare('SELECT * FROM tickets WHERE (:status IS NULL OR status = :status) ORDER BY created_at DESC, id DESC')
-    .all({ status: filter.status ?? null }) as TicketRow[]
+    .prepare(
+      `SELECT * FROM tickets
+       WHERE (:status IS NULL OR status = :status) AND (:priority IS NULL OR priority = :priority)
+       ORDER BY created_at DESC, id DESC`,
+    )
+    .all({ status: filter.status ?? null, priority: filter.priority ?? null }) as TicketRow[]
   return rows.map(toTicket)
 }
 
@@ -78,7 +86,8 @@ export function addStaffReply(db: DatabaseSync, ticketId: number, body: string) 
   })
 }
 
-export function updateTicket(db: DatabaseSync, id: number, patch: { status: Status }) {
-  db.prepare('UPDATE tickets SET status = ? WHERE id = ?').run(patch.status, id)
+export function updateTicket(db: DatabaseSync, id: number, patch: { status?: Status; priority?: Priority }) {
+  db.prepare('UPDATE tickets SET status = coalesce(?, status), priority = coalesce(?, priority) WHERE id = ?')
+    .run(patch.status ?? null, patch.priority ?? null, id)
   return findTicket(db, id)!
 }
