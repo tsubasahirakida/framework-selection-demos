@@ -18,6 +18,13 @@ def heavy() -> None:
     time.sleep(1)
 
 
+def compute() -> None:
+    # Python のコードで計算し続ける処理。GIL を持ったまま動く
+    total = 0
+    for i in range(20_000_000):
+        total += i
+
+
 @app.get("/def")
 def in_threadpool() -> None:
     heavy()
@@ -28,22 +35,30 @@ async def on_event_loop() -> None:
     heavy()
 
 
+@app.get("/compute")
+def compute_in_threadpool() -> None:
+    compute()
+
+
 @app.get("/ping")
 async def ping() -> None:
     return None
 
 
-async def measure(base: str, path: str) -> None:
+async def measure(base: str, path: str, count: int) -> None:
     async with httpx.AsyncClient(base_url=base, timeout=30) as client:
         start = time.perf_counter()
-        calls = [asyncio.create_task(client.get(path)) for _ in range(5)]
+        calls = [asyncio.create_task(client.get(path)) for _ in range(count)]
         await asyncio.sleep(0.1)
-        ping_start = time.perf_counter()
-        await client.get("/ping")
-        ping_seconds = time.perf_counter() - ping_start
+        # 重い処理が動いている間に、何もしない /ping を20回呼ぶ
+        pings = []
+        for _ in range(20):
+            ping_start = time.perf_counter()
+            await client.get("/ping")
+            pings.append(time.perf_counter() - ping_start)
         await asyncio.gather(*calls)
         total = time.perf_counter() - start
-    print(f"{path:11} 5件の合計 {total:.1f} 秒 / その間の /ping {ping_seconds:.1f} 秒")
+    print(f"{path:11} {count}件が全部終わるまで {total:.1f} 秒 / /ping の最も遅い回 {max(pings) * 1000:.0f} ミリ秒")
 
 
 def main() -> None:
@@ -55,8 +70,8 @@ def main() -> None:
     while not server.started:
         time.sleep(0.05)
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
-    for path in ["/def", "/async-def"]:
-        asyncio.run(measure(base, path))
+    for path, count in [("/def", 5), ("/async-def", 5), ("/compute", 1), ("/compute", 5)]:
+        asyncio.run(measure(base, path, count))
     server.should_exit = True
     thread.join()
 
