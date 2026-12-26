@@ -1,0 +1,49 @@
+diff --git a/frontends/nextjs/app/tickets/layout.tsx b/frontends/nextjs/app/tickets/layout.tsx
+index 7787079..f91e6d1 100644
+--- a/frontends/nextjs/app/tickets/layout.tsx
++++ b/frontends/nextjs/app/tickets/layout.tsx
+@@ -1,13 +1,17 @@
+-import { logout } from '../login/actions'
++import { cookies } from 'next/headers'
++import { redirect } from 'next/navigation'
++import { Suspense, type ReactNode } from 'react'
++
++// 実験用: ログインの確認を、layout だけに置く
++async function Guard({ children }: { children: ReactNode }) {
++  if (!(await cookies()).get('session')) redirect('/login')
++  return children
++}
+ 
+-// 担当者の画面の共通部分。ログインの確認は、ここではなくデータを取る所（lib/api.ts）で行う
+ export default function StaffLayout({ children }: LayoutProps<'/tickets'>) {
+   return (
+-    <>
+-      <form action={logout}>
+-        <button>ログアウト</button>
+-      </form>
+-      {children}
+-    </>
++    <Suspense>
++      <Guard>{children}</Guard>
++    </Suspense>
+   )
+ }
+diff --git a/frontends/nextjs/lib/api.ts b/frontends/nextjs/lib/api.ts
+index 6f65579..6cb5a69 100644
+--- a/frontends/nextjs/lib/api.ts
++++ b/frontends/nextjs/lib/api.ts
+@@ -22,7 +22,13 @@ async function request(method: string, path: string, headers: Record<string, str
+ 
+ // ログイン中の人として呼ぶ
+ export async function send(method: string, path: string, body?: unknown) {
+-  return request(method, path, await sessionHeader(), body)
++  // 実験用: 利用者を確かめず、サーバに置いた担当者のセッションで API を呼ぶ
++  const login = await fetch(`${process.env.API_URL}/login`, {
++    method: 'POST',
++    headers: { 'content-type': 'application/json' },
++    body: JSON.stringify({ email: 'alice@example.com', password: 'alice-password' }),
++  })
++  return request(method, path, { cookie: login.headers.getSetCookie()[0].split(';')[0] }, body)
+ }
+ 
+ // だれに返しても同じデータ。'use cache' の中では Cookie を読めないので、分けている
