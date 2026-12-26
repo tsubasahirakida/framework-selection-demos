@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useOptimistic, useTransition } from 'react'
 import { listTickets } from '../../lib/tickets.functions'
-import { statusLabels, type Status, type TicketSearch } from '../../lib/types'
+import { priorityLabels, statusLabels, type Priority, type Status, type TicketSearch } from '../../lib/types'
 
 const isStatus = (value: unknown): value is Status => typeof value === 'string' && Object.hasOwn(statusLabels, value)
+const isPriority = (value: unknown): value is Priority =>
+  typeof value === 'string' && Object.hasOwn(priorityLabels, value)
 
 export const Route = createFileRoute('/tickets/')({
   // URL の検索パラメータは、ここで型を付ける。知らない値は捨てる
   validateSearch: (search: Record<string, unknown>): TicketSearch => ({
     status: isStatus(search.status) ? search.status : undefined,
+    priority: isPriority(search.priority) ? search.priority : undefined,
   }),
   // 検索パラメータが変わったら、loader を呼び直す
   loaderDeps: ({ search }) => search,
@@ -65,11 +68,20 @@ function TicketsPage() {
           navigate({ search: (previous) => ({ ...previous, status: isStatus(value) ? value : undefined }) })
         }
       />
+      <Filter
+        label="優先度"
+        options={priorityLabels}
+        value={search.priority}
+        onChange={(value) =>
+          navigate({ search: (previous) => ({ ...previous, priority: isPriority(value) ? value : undefined }) })
+        }
+      />
       <table>
         <thead>
           <tr>
             <th>件名</th>
             <th>状態</th>
+            <th>優先度</th>
             <th>受付日時</th>
           </tr>
         </thead>
@@ -82,6 +94,7 @@ function TicketsPage() {
                 </Link>
               </td>
               <td>{statusLabels[ticket.status]}</td>
+              <td>{priorityLabels[ticket.priority]}</td>
               {/* サーバとブラウザで同じ文字になるように、時間帯を指定する */}
               <td>{new Date(ticket.createdAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</td>
             </tr>
