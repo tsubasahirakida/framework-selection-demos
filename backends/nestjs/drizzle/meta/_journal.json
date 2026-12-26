@@ -15,6 +15,13 @@
       "when": 1798315333068,
       "tag": "0001_priority",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798315395204,
+      "tag": "0002_login",
+      "breakpoints": true
     }
   ]
 }
