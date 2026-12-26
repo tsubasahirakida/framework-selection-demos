@@ -3,11 +3,15 @@
 // ルータがメモリに持つ loader の結果は、Cache-Control では消えない
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { freePort, startServer, stopServer } from '../../contract/server.ts'
-import { chromium } from '../../e2e/node_modules/@playwright/test/index.mjs'
+import type * as Playwright from '../../e2e/node_modules/@playwright/test/index.js'
 import { frontends } from '../../scripts/backends.ts'
+
+// Playwright は、共通テストの依存を借りる
+const { chromium } = createRequire(import.meta.url)('../../e2e/node_modules/@playwright/test') as typeof Playwright
 
 const name = process.argv[2]
 const frontend = frontends[name]
