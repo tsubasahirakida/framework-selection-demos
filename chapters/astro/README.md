@@ -1,0 +1,52 @@
+# 第9章 Astro で試したこと
+
+実装は `frontends/astro/`（FAQ の一覧と1件だけ）です。このフォルダには、そこから試した2つの差分と、JavaScript の量を測るスクリプトがあります。
+
+コマンドは、リポジトリの一番上で実行します。差分は `package-lock.json` を含まないので、当てたあとは `npm install` を使います。戻すときは `git apply -R` に同じファイルを渡し、`npm install` をもう一度実行します。
+
+## FAQ のテスト
+
+```sh
+npm ci --prefix e2e
+npm ci --prefix frontends/astro
+node scripts/e2e.ts astro 3 faq
+```
+
+## リクエストのたびに作る形へ変える（on-demand.patch）
+
+```sh
+git apply chapters/astro/on-demand.patch
+npm install --prefix frontends/astro
+node scripts/e2e.ts astro 3 faq
+```
+
+本番では `npm run preview` ではなく、`HOST` と `PORT` を渡して `node frontends/astro/dist/server/entry.mjs` を起動します。
+
+## アイランドを1つ足す（island.patch）
+
+```sh
+git apply chapters/astro/island.patch
+npm install --prefix frontends/astro
+```
+
+`client:load` を消すと、ボタンは HTML に出ますが、JavaScript は届きません。
+
+## JavaScript の量を測る
+
+API と画面を起動してから、別の端末で実行します。
+
+```sh
+# 端末1: API
+npm ci --prefix backends/plain
+node backends/plain/src/main.ts
+
+# 端末2: 画面
+cd frontends/astro
+npm run build
+npm run preview -- --port 4321 --ignore-lock
+
+# 端末3: 測る
+node chapters/astro/js-size.ts http://127.0.0.1:4321/faqs/password-reset
+```
+
+`--ignore-lock` は、`astro preview` を前面で動かすために付けています。AI のコーディングエージェントから実行すると、既定では裏で動き続けます。

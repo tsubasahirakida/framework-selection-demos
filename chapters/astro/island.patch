@@ -1,0 +1,88 @@
+diff --git a/frontends/astro/astro.config.mjs b/frontends/astro/astro.config.mjs
+index e762ba5..53e49de 100644
+--- a/frontends/astro/astro.config.mjs
++++ b/frontends/astro/astro.config.mjs
+@@ -1,5 +1,9 @@
+ // @ts-check
+ import { defineConfig } from 'astro/config';
+ 
++import react from '@astrojs/react';
++
+ // https://astro.build/config
+-export default defineConfig({});
++export default defineConfig({
++  integrations: [react()]
++});
+\ No newline at end of file
+diff --git a/frontends/astro/package.json b/frontends/astro/package.json
+index 8a97464..ce38242 100644
+--- a/frontends/astro/package.json
++++ b/frontends/astro/package.json
+@@ -13,7 +13,12 @@
+     "typecheck": "astro check"
+   },
+   "dependencies": {
+-    "astro": "^7.5.2"
++    "@astrojs/react": "^7.1.11",
++    "@types/react": "^19.3.4",
++    "@types/react-dom": "^19.3.0",
++    "astro": "^7.5.2",
++    "react": "^19.3.1",
++    "react-dom": "^19.3.1"
+   },
+   "devDependencies": {
+     "@astrojs/check": "^0.9.12",
+diff --git a/frontends/astro/src/components/Helpful.tsx b/frontends/astro/src/components/Helpful.tsx
+new file mode 100644
+index 0000000..da599c2
+--- /dev/null
++++ b/frontends/astro/src/components/Helpful.tsx
+@@ -0,0 +1,7 @@
++import { useState } from 'react'
++
++export default function Helpful() {
++  const [answered, setAnswered] = useState(false)
++  if (answered) return <p>ありがとうございます</p>
++  return <button onClick={() => setAnswered(true)}>役に立った</button>
++}
+diff --git a/frontends/astro/src/pages/faqs/[slug].astro b/frontends/astro/src/pages/faqs/[slug].astro
+index 9c986d7..babeba5 100644
+--- a/frontends/astro/src/pages/faqs/[slug].astro
++++ b/frontends/astro/src/pages/faqs/[slug].astro
+@@ -1,5 +1,6 @@
+ ---
+ import type { InferGetStaticPropsType } from 'astro'
++import Helpful from '../../components/Helpful'
+ import Layout from '../../layouts/Layout.astro'
+ import { get, type Faq } from '../../lib/api'
+ 
+@@ -17,5 +18,6 @@ const { faq } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>
+ <Layout title={faq.title}>
+   <h1>{faq.title}</h1>
+   <p>{faq.body}</p>
++  <Helpful client:load />
+   <a href="/faqs">一覧へ戻る</a>
+ </Layout>
+diff --git a/frontends/astro/tsconfig.json b/frontends/astro/tsconfig.json
+index 8bf91d3..69c1600 100644
+--- a/frontends/astro/tsconfig.json
++++ b/frontends/astro/tsconfig.json
+@@ -1,5 +1,14 @@
+ {
+   "extends": "astro/tsconfigs/strict",
+-  "include": [".astro/types.d.ts", "**/*"],
+-  "exclude": ["dist"]
+-}
++  "include": [
++    ".astro/types.d.ts",
++    "**/*"
++  ],
++  "exclude": [
++    "dist"
++  ],
++  "compilerOptions": {
++    "jsx": "react-jsx",
++    "jsxImportSource": "react"
++  }
++}
+\ No newline at end of file

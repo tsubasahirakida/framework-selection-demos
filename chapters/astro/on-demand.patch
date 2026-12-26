@@ -1,0 +1,95 @@
+diff --git a/frontends/astro/astro.config.mjs b/frontends/astro/astro.config.mjs
+index e762ba5..53de8b3 100644
+--- a/frontends/astro/astro.config.mjs
++++ b/frontends/astro/astro.config.mjs
+@@ -1,5 +1,11 @@
+ // @ts-check
+ import { defineConfig } from 'astro/config';
+ 
++import node from '@astrojs/node';
++
+ // https://astro.build/config
+-export default defineConfig({});
++export default defineConfig({
++  adapter: node({
++    mode: 'standalone'
++  })
++});
+\ No newline at end of file
+diff --git a/frontends/astro/package.json b/frontends/astro/package.json
+index 8a97464..8eeb41d 100644
+--- a/frontends/astro/package.json
++++ b/frontends/astro/package.json
+@@ -13,6 +13,7 @@
+     "typecheck": "astro check"
+   },
+   "dependencies": {
++    "@astrojs/node": "^11.2.2",
+     "astro": "^7.5.2"
+   },
+   "devDependencies": {
+diff --git a/frontends/astro/src/lib/api.ts b/frontends/astro/src/lib/api.ts
+index dfdccf9..c10c0d7 100644
+--- a/frontends/astro/src/lib/api.ts
++++ b/frontends/astro/src/lib/api.ts
+@@ -2,9 +2,16 @@ import { getSecret } from 'astro:env/server'
+ 
+ export type Faq = { slug: string; title: string; body: string }
+ 
+-// 静的な出力では、ビルドのときにだけ呼ばれる
+-export async function get<T>(path: string) {
++// 404 は undefined にする
++export async function find<T>(path: string) {
+   const response = await fetch(`${getSecret('API_URL') ?? 'http://127.0.0.1:3000'}${path}`)
++  if (response.status === 404) return undefined
+   if (!response.ok) throw new Error(`${path} -> ${response.status}`)
+   return (await response.json()) as T
+ }
++
++export async function get<T>(path: string) {
++  const data = await find<T>(path)
++  if (data === undefined) throw new Error(`${path} -> 404`)
++  return data
++}
+diff --git a/frontends/astro/src/pages/faqs/[slug].astro b/frontends/astro/src/pages/faqs/[slug].astro
+index 9c986d7..6d23025 100644
+--- a/frontends/astro/src/pages/faqs/[slug].astro
++++ b/frontends/astro/src/pages/faqs/[slug].astro
+@@ -1,17 +1,13 @@
+ ---
+-import type { InferGetStaticPropsType } from 'astro'
+ import Layout from '../../layouts/Layout.astro'
+-import { get, type Faq } from '../../lib/api'
++import { find, type Faq } from '../../lib/api'
+ 
+-// ビルドのときに、作るページの一覧と中身を API から取る
+-export async function getStaticPaths() {
+-  const faqs = await get<Faq[]>('/faqs')
+-  return Promise.all(
+-    faqs.map(async ({ slug }) => ({ params: { slug }, props: { faq: await get<Faq>(`/faqs/${slug}`) } })),
+-  )
+-}
++// リクエストのたびに作る
++export const prerender = false
+ 
+-const { faq } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>
++// URL の値が API のパスに入るので、エンコードする
++const faq = await find<Faq>(`/faqs/${encodeURIComponent(Astro.params.slug!)}`)
++if (!faq) return new Response(null, { status: 404 })
+ ---
+ 
+ <Layout title={faq.title}>
+diff --git a/frontends/astro/src/pages/faqs/index.astro b/frontends/astro/src/pages/faqs/index.astro
+index 657a759..4d34fa0 100644
+--- a/frontends/astro/src/pages/faqs/index.astro
++++ b/frontends/astro/src/pages/faqs/index.astro
+@@ -2,6 +2,9 @@
+ import Layout from '../../layouts/Layout.astro'
+ import { get, type Faq } from '../../lib/api'
+ 
++// リクエストのたびに作る
++export const prerender = false
++
+ const faqs = await get<Pick<Faq, 'slug' | 'title'>[]>('/faqs')
+ ---
+ 
