@@ -35,7 +35,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_201902) do
     t.string "status", default: "open", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "priority", null: false
+    t.string "priority", default: "normal", null: false
   end
 
   add_foreign_key "messages", "tickets"
