@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-codes = {404: "not_found"}
+codes = {401: "unauthorized", 404: "not_found"}
 
 
 class Invalid(Exception):

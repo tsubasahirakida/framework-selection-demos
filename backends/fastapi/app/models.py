@@ -35,12 +35,25 @@ class Faq(SQLModel, table=True):
     body: str
 
 
+class User(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    email: str = Field(unique=True)
+    password_hash: str
+
+
+class LoginSession(SQLModel, table=True):
+    token_hash: str = Field(primary_key=True)
+    user_id: int = Field(foreign_key="user.id")
+    expires_at: int
+
+
 class Ticket(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     subject: str
     customer_email: str
     status: Status = Status.open
     priority: Priority = Priority.normal
+    assignee_id: int | None = Field(default=None, foreign_key="user.id")
     created_at: str = Field(default_factory=now)
     messages: list["Message"] = Relationship(
         sa_relationship_kwargs={"order_by": "Message.created_at, Message.id"}
@@ -83,9 +96,21 @@ class NewReply(Input):
     body: Body
 
 
+class Login(Input):
+    email: Annotated[str, text(254)]
+    password: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+
+
+class UserOut(Output):
+    id: int
+    email: str
+
+
 class TicketUpdate(Input):
     status: Status | None = None
     priority: Priority | None = None
+    # None は「担当を外す」
+    assignee_id: int | None = Field(default=None, gt=0, lt=2**63)
 
     # 省略はできるが、null は送れない（既定値には、この検証は走らない）
     @field_validator("status", "priority")
@@ -119,6 +144,7 @@ class TicketOut(Output):
     customer_email: str
     status: Status
     priority: Priority
+    assignee_id: int | None
     created_at: str
 
 

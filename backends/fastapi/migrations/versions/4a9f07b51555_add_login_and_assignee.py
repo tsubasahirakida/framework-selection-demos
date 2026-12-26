@@ -38,7 +38,7 @@ def upgrade() -> None:
     )
     with op.batch_alter_table('ticket', schema=None) as batch_op:
         batch_op.add_column(sa.Column('assignee_id', sa.Integer(), nullable=True))
-        batch_op.create_foreign_key(None, 'user', ['assignee_id'], ['id'])
+        batch_op.create_foreign_key('fk_ticket_assignee_id_user', 'user', ['assignee_id'], ['id'])
 
     # ### end Alembic commands ###
 
@@ -50,7 +50,7 @@ def downgrade() -> None:
         # WARNING: constraint name is None; this directive will fail as
         # rendered.  Add a name, or use a naming convention; see
         # https://alembic.sqlalchemy.org/en/latest/naming.html
-        batch_op.drop_constraint(None, type_='foreignkey')
+        batch_op.drop_constraint('fk_ticket_assignee_id_user', type_='foreignkey')
         batch_op.drop_column('assignee_id')
 
     op.drop_table('loginsession')

@@ -67,7 +67,10 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection,
+            target_metadata=target_metadata,
+            # SQLite は列に外部キーをあとから足せないので、テーブルを作り直す形にする
+            render_as_batch=True,
         )
 
         with context.begin_transaction():
