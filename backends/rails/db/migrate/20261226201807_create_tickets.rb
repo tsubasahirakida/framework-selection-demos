@@ -3,7 +3,7 @@ class CreateTickets < ActiveRecord::Migration[8.1]
     create_table :tickets do |t|
       t.string :subject, null: false
       t.string :customer_email, null: false
-      t.string :status, null: false
+      t.string :status, null: false, default: "open"
 
       t.timestamps
     end
