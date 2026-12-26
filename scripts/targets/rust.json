@@ -1,0 +1,7 @@
+{
+  "directory": "backends/rust",
+  "manifest": "Cargo.toml",
+  "install": "cargo build --release --locked",
+  "typecheck": "cargo clippy --locked -- -D warnings",
+  "start": "cargo run --release --locked --quiet"
+}
