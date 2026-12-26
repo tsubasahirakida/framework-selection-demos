@@ -16,6 +16,11 @@ export async function changePriority(id: number, priority: string) {
   refresh()
 }
 
+export async function assign(id: number, assigneeId: number | null) {
+  await send('PATCH', ticketPath(id), { assigneeId })
+  refresh()
+}
+
 export async function close(id: number) {
   await send('PATCH', ticketPath(id), { status: 'closed' })
   refresh()

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { get } from '@/lib/api'
+import { get, getMe } from '@/lib/api'
 import { priorityLabels, statusLabels, type Ticket } from '@/lib/types'
 import { Filter } from './filter'
 
@@ -14,7 +14,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
     const value = params[name]
     if (typeof value === 'string' && value) query.set(name, value)
   }
-  const tickets = await get<Ticket[]>(`/tickets?${query}`)
+  const [me, tickets] = await Promise.all([getMe(), get<Ticket[]>(`/tickets?${query}`)])
 
   return (
     <>
@@ -27,6 +27,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
             <th>件名</th>
             <th>状態</th>
             <th>優先度</th>
+            <th>担当</th>
             <th>受付日時</th>
           </tr>
         </thead>
@@ -38,6 +39,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
               </td>
               <td>{statusLabels[ticket.status]}</td>
               <td>{priorityLabels[ticket.priority]}</td>
+              <td>{ticket.assigneeId === me.id ? '自分' : '未担当'}</td>
               <td>{new Date(ticket.createdAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</td>
             </tr>
           ))}
