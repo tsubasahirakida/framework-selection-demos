@@ -182,8 +182,8 @@ function report(label: string, build: { ok: boolean; output: string }, screen?: 
 }
 
 console.log('== 項目名を subject から title に変え、画面を直し忘れる')
-report('1a. 1つのアプリ：関数が返す項目名を変える', renamedType, renamedType.screen)
-report('1b. 1つのアプリ：DB の列名だけを変える', renamedColumn, renamedColumn.screen)
+report('1a. (a) の形：関数が返す項目名を変える', renamedType, renamedType.screen)
+report('1b. (a) の形：DB の列名だけを変える', renamedColumn, renamedColumn.screen)
 report('1c. 同じ変更で、SQL に列名を書いた版', namedColumns, namedColumns.screen)
 report('2. Hono の RPC', rpc.newBuild)
 report('3a. OpenAPI：型を生成し直す', spec.newBuild)
