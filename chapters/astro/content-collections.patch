@@ -1,0 +1,45 @@
+diff --git b/frontends/astro/src/content.config.ts b/frontends/astro/src/content.config.ts
+new file mode 100644
+index 0000000..4ba1af4
+--- /dev/null
++++ b/frontends/astro/src/content.config.ts
+@@ -0,0 +1,13 @@
++import { defineCollection } from 'astro:content'
++import { z } from 'astro/zod'
++import { get, type Faq } from './lib/api'
++
++const faqs = defineCollection({
++  loader: async () => {
++    const list = await get<Faq[]>('/faqs')
++    return Promise.all(list.map(async ({ slug }) => ({ id: slug, ...(await get<Faq>(`/faqs/${slug}`)) })))
++  },
++  schema: z.object({ title: z.string(), body: z.string() }),
++})
++
++export const collections = { faqs }
+diff --git a/frontends/astro/src/pages/faqs/[slug].astro b/frontends/astro/src/pages/faqs/[slug].astro
+index 9c986d7..e4be3ca 100644
+--- a/frontends/astro/src/pages/faqs/[slug].astro
++++ b/frontends/astro/src/pages/faqs/[slug].astro
+@@ -1,17 +1,13 @@
+ ---
+-import type { InferGetStaticPropsType } from 'astro'
++import { getCollection } from 'astro:content'
+ import Layout from '../../layouts/Layout.astro'
+-import { get, type Faq } from '../../lib/api'
+ 
+-// ビルドのときに、作るページの一覧と中身を API から取る
+ export async function getStaticPaths() {
+-  const faqs = await get<Faq[]>('/faqs')
+-  return Promise.all(
+-    faqs.map(async ({ slug }) => ({ params: { slug }, props: { faq: await get<Faq>(`/faqs/${slug}`) } })),
+-  )
++  const faqs = await getCollection('faqs')
++  return faqs.map((entry) => ({ params: { slug: entry.id }, props: { faq: entry.data } }))
+ }
+ 
+-const { faq } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>
++const { faq } = Astro.props
+ ---
+ 
+ <Layout title={faq.title}>

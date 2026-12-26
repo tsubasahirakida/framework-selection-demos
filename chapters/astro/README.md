@@ -1,6 +1,6 @@
 # 第9章 Astro で試したこと
 
-実装は `frontends/astro/`（FAQ の一覧と1件だけ）です。このフォルダには、そこから試した2つの差分と、JavaScript の量を測るスクリプトがあります。
+実装は `frontends/astro/`（FAQ の一覧と1件だけ）です。このフォルダには、そこから試した差分と、JavaScript の量を測るスクリプトがあります。
 
 コマンドは、リポジトリの一番上で実行します。差分は `package-lock.json` を含まないので、当てたあとは `npm install` を使います。戻すときは `git apply -R` に同じファイルを渡し、`npm install` をもう一度実行します。
 
@@ -21,6 +21,15 @@ node scripts/e2e.ts astro 3 faq
 ```
 
 本番では `npm run preview` ではなく、`HOST` と `PORT` を渡して `node frontends/astro/dist/server/entry.mjs` を起動します。
+
+## コンテンツコレクションで形を確かめる（content-collections.patch）
+
+```sh
+git apply chapters/astro/content-collections.patch
+node scripts/e2e.ts astro 3 faq
+```
+
+`src/content.config.ts` が、ビルドのときに API の応答を形の定義に通します。この差分を当てると、`npm run typecheck` も API を読むので、API を起動してから実行します。
 
 ## アイランドを1つ足す（island.patch）
 
