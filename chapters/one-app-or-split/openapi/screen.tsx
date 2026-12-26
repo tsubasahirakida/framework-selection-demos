@@ -1,11 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-// openapi-typescript が、API の仕様から生成する
-import type { components } from './schema.ts'
+// gen/ は、Orval が API の仕様から生成する
+import { listTickets } from './gen/api.ts'
 
-type Ticket = components['schemas']['Ticket']
-
-export async function render(fetcher: typeof fetch) {
-  const tickets = (await (await fetcher('http://api.test/tickets')).json()) as Ticket[]
+export async function render() {
+  const { data: tickets } = await listTickets()
   return renderToStaticMarkup(
     <ul>
       {tickets.map((ticket) => (

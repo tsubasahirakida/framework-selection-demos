@@ -8,7 +8,7 @@
     "/tickets": {
       "get": {
         "summary": "List Tickets",
-        "operationId": "list_tickets_tickets_get",
+        "operationId": "list_tickets",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -19,7 +19,7 @@
                     "$ref": "#/components/schemas/Ticket"
                   },
                   "type": "array",
-                  "title": "Response List Tickets Tickets Get"
+                  "title": "Response List Tickets"
                 }
               }
             }

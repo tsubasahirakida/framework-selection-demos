@@ -11,6 +11,6 @@ class Ticket(BaseModel):
 app = FastAPI()
 
 
-@app.get("/tickets", response_model=list[Ticket])
+@app.get("/tickets", response_model=list[Ticket], operation_id="list_tickets")
 def list_tickets() -> list[Ticket]:
     return [Ticket(id=1, subject="ログインできない")]
