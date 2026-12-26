@@ -85,3 +85,22 @@ npm run start   # http://127.0.0.1:4173
 # 端末3: 測る（リポジトリの一番上で）
 node chapters/astro/js-size.ts http://127.0.0.1:4173/faqs/password-reset
 ```
+
+## FAQ を1,000件にしてビルドの時間を測る
+
+ほかの API が3000番で動いていない状態で、リポジトリの一番上から実行します。データは `/tmp/astro-faq.sqlite3` に作ります。
+
+```sh
+# 端末1: API（起動すると、初期の FAQ が2件入る）
+npm ci --prefix backends/plain
+DATABASE_PATH=/tmp/astro-faq.sqlite3 node backends/plain/src/main.ts
+
+# 端末2: 998件を足してから、ビルドを3回測る
+node -e "const { DatabaseSync } = require('node:sqlite'); const db = new DatabaseSync('/tmp/astro-faq.sqlite3'); const add = db.prepare('INSERT OR IGNORE INTO faqs (slug, title, body) VALUES (?, ?, ?)'); db.exec('BEGIN'); for (let i = 2; i < 1000; i++) add.run('faq-' + i, '質問 ' + i, '回答の本文です。'.repeat(20)); db.exec('COMMIT')"
+npm ci --prefix frontends/astro
+time npm run build --prefix frontends/astro
+time npm run build --prefix frontends/astro
+time npm run build --prefix frontends/astro
+```
+
+2026年12月27日に Apple M1、メモリ16GB で測ると、約1.8秒でした（流し直しでは1.5〜2.0秒）。`npm ci` の直後の1回目は、これより長くかかることがあります（4.2秒の回がありました）。時間は、同じマシンで動いているほかの作業でも変わります。
