@@ -14,6 +14,25 @@ export const faqs = sqliteTable('faqs', {
   body: text('body').notNull(),
 });
 
+export const users = sqliteTable('users', {
+  id: integer('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+});
+
+const at = (name: string) => integer(name, { mode: 'timestamp_ms' }).notNull();
+
+// @nestjs/authentication の SessionRecord を置く表
+export const sessions = sqliteTable('sessions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  createdAt: at('created_at'),
+  expiresAt: at('expires_at'),
+  lastActiveAt: at('last_active_at'),
+  mfa: text('mfa', { enum: ['pending', 'verified'] }),
+  metadata: text('metadata', { mode: 'json' }).$type<Record<string, unknown>>(),
+});
+
 // 左が API のキー、text() の引数が DB の列名
 export const tickets = sqliteTable('tickets', {
   id: integer('id').primaryKey(),
@@ -22,6 +41,7 @@ export const tickets = sqliteTable('tickets', {
   status: text('status', { enum: statuses }).notNull().default('open'),
   createdAt: createdAt(),
   priority: text('priority', { enum: priorities }).notNull().default('normal'),
+  assigneeId: integer('assignee_id').references(() => users.id),
 });
 
 export const messages = sqliteTable('messages', {

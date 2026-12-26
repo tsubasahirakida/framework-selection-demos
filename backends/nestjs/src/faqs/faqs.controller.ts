@@ -1,6 +1,8 @@
 import { Controller, Get, Param } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import { FaqsService } from './faqs.service.js';
 
+@Public()
 @Controller('faqs')
 export class FaqsController {
   constructor(private readonly faqsService: FaqsService) {}

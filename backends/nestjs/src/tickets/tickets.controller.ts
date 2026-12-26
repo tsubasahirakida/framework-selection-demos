@@ -9,6 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { CurrentUser, Public } from '@nestjs/authentication';
 import {
   CreateReplyDto,
   CreateTicketDto,
@@ -26,28 +27,38 @@ const idPipe = new ParseIntPipe({
 export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
+  // 問い合わせの作成だけは、ログインなしで使える
+  @Public()
   @Post()
   create(@Body() dto: CreateTicketDto) {
     return this.ticketsService.create(dto);
   }
 
   @Get()
-  list(@Query() query: ListTicketsQuery) {
-    return this.ticketsService.list(query);
+  list(@CurrentUser('id') userId: number, @Query() query: ListTicketsQuery) {
+    return this.ticketsService.list(userId, query);
   }
 
   @Get(':id')
-  findOne(@Param('id', idPipe) id: number) {
-    return this.ticketsService.findOneWithMessages(id);
+  findOne(@CurrentUser('id') userId: number, @Param('id', idPipe) id: number) {
+    return this.ticketsService.findOneWithMessages(userId, id);
   }
 
   @Post(':id/messages')
-  reply(@Param('id', idPipe) id: number, @Body() dto: CreateReplyDto) {
-    return this.ticketsService.reply(id, dto);
+  reply(
+    @CurrentUser('id') userId: number,
+    @Param('id', idPipe) id: number,
+    @Body() dto: CreateReplyDto,
+  ) {
+    return this.ticketsService.reply(userId, id, dto);
   }
 
   @Patch(':id')
-  update(@Param('id', idPipe) id: number, @Body() dto: UpdateTicketDto) {
-    return this.ticketsService.update(id, dto);
+  update(
+    @CurrentUser('id') userId: number,
+    @Param('id', idPipe) id: number,
+    @Body() dto: UpdateTicketDto,
+  ) {
+    return this.ticketsService.update(userId, id, dto);
   }
 }

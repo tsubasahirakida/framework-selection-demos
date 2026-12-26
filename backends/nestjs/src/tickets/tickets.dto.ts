@@ -1,6 +1,7 @@
 import {
   IsEmail,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   Matches,
@@ -52,4 +53,12 @@ export class UpdateTicketDto {
   @ValidateIf((dto: UpdateTicketDto) => dto.priority !== undefined)
   @IsIn(priorities)
   priority?: (typeof priorities)[number];
+
+  // null は「担当を外す」
+  @ValidateIf(
+    (dto: UpdateTicketDto) =>
+      dto.assigneeId !== undefined && dto.assigneeId !== null,
+  )
+  @IsInt()
+  assigneeId?: number | null;
 }
