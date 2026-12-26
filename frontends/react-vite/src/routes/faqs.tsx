@@ -1,12 +1,14 @@
-import { Link, useLoaderData } from 'react-router'
-import { get, type Faq } from '../api.ts'
+import { Link } from 'react-router'
+import type { Faq } from '../api.ts'
+import { fetchAtBuild } from '../faqs.server.ts'
+import type { Route } from './+types/faqs'
 
-export const faqsLoader = () => get<Pick<Faq, 'slug' | 'title'>[]>('/faqs')
+export const loader = () => fetchAtBuild<Pick<Faq, 'slug' | 'title'>[]>('/faqs')
 
-export function Faqs() {
-  const faqs = useLoaderData<typeof faqsLoader>()
+export default function Faqs({ loaderData: faqs }: Route.ComponentProps) {
   return (
     <>
+      <title>よくある質問</title>
       <h1>よくある質問</h1>
       <ul>
         {faqs.map((faq) => (

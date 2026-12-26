@@ -1,10 +1,10 @@
-import { useLoaderData, type LoaderFunctionArgs } from 'react-router'
-import { get, type Faq } from '../api.ts'
+import type { Faq } from '../api.ts'
+import { fetchAtBuild } from '../faqs.server.ts'
+import type { Route } from './+types/faq'
 
-export const faqLoader = ({ params }: LoaderFunctionArgs) => get<Faq>(`/faqs/${encodeURIComponent(params.slug!)}`)
+export const loader = ({ params }: Route.LoaderArgs) => fetchAtBuild<Faq>(`/faqs/${encodeURIComponent(params.slug)}`)
 
-export function FaqPage() {
-  const faq = useLoaderData<typeof faqLoader>()
+export default function FaqPage({ loaderData: faq }: Route.ComponentProps) {
   return (
     <>
       <title>{faq.title}</title>

@@ -1,18 +1,13 @@
-import { Form, redirect, useActionData, useNavigation, type ActionFunctionArgs } from 'react-router'
+import { Form, redirect, useNavigation } from 'react-router'
 import { send } from '../api.ts'
+import type { Route } from './+types/login'
 
-export async function loginAction({ request }: ActionFunctionArgs) {
+export async function clientAction({ request }: Route.ClientActionArgs) {
   const response = await send('POST', '/login', Object.fromEntries(await request.formData()))
   return response.ok ? redirect('/tickets') : { failed: true }
 }
 
-export async function logoutAction() {
-  await send('POST', '/logout')
-  return redirect('/login')
-}
-
-export function Login() {
-  const result = useActionData<typeof loginAction>()
+export default function Login({ actionData: result }: Route.ComponentProps) {
   const busy = useNavigation().state !== 'idle'
   return (
     <>

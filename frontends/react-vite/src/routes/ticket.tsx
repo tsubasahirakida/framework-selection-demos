@@ -1,24 +1,21 @@
 import {
   Form,
   Link,
-  useActionData,
   useFetcher,
-  useLoaderData,
   useNavigation,
   useRouteLoaderData,
-  type ActionFunctionArgs,
-  type LoaderFunctionArgs,
 } from 'react-router'
 import { get, invalidFields, priorityLabels, send, statusLabels, type TicketDetail, type User } from '../api.ts'
+import type { Route } from './+types/ticket'
 
 const ticketPath = (id: string) => `/tickets/${encodeURIComponent(id)}`
 
-export const ticketLoader = ({ params }: LoaderFunctionArgs) => get<TicketDetail>(ticketPath(params.id!))
+export const clientLoader = ({ params }: Route.ClientLoaderArgs) => get<TicketDetail>(ticketPath(params.id))
 
 // 終わると、React Router が loader を呼び直して画面を新しくする
-export async function ticketAction({ request, params }: ActionFunctionArgs) {
+export async function clientAction({ request, params }: Route.ClientActionArgs) {
   const form = await request.formData()
-  const path = ticketPath(params.id!)
+  const path = ticketPath(params.id)
   const intent = form.get('intent')
   // PATCH で送る中身。担当を外すときは null
   const patches: Record<string, object> = {
@@ -34,10 +31,8 @@ export async function ticketAction({ request, params }: ActionFunctionArgs) {
   return { fields: await invalidFields(response) }
 }
 
-export function TicketPage() {
-  const ticket = useLoaderData<typeof ticketLoader>()
-  const result = useActionData<typeof ticketAction>()
-  const me = useRouteLoaderData('staff') as User
+export default function TicketPage({ loaderData: ticket, actionData: result }: Route.ComponentProps) {
+  const me = useRouteLoaderData('routes/staff') as User
   const mine = ticket.assigneeId === me.id
   const busy = useNavigation().state !== 'idle'
   // 選んだらすぐ保存する。送っている間は、選んだ値を表示する

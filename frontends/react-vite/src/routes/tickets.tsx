@@ -1,7 +1,8 @@
-import { Link, useLoaderData, useRouteLoaderData, useSearchParams, type LoaderFunctionArgs } from 'react-router'
+import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { get, priorityLabels, statusLabels, type Ticket, type User } from '../api.ts'
+import type { Route } from './+types/tickets'
 
-export function ticketsLoader({ request }: LoaderFunctionArgs) {
+export function clientLoader({ request }: Route.ClientLoaderArgs) {
   // URL の絞り込みを、そのまま API に渡す
   const { searchParams } = new URL(request.url)
   const query = new URLSearchParams()
@@ -35,9 +36,8 @@ function Filter({ label, options, value, onChange }: FilterProps) {
   )
 }
 
-export function Tickets() {
-  const tickets = useLoaderData<typeof ticketsLoader>()
-  const me = useRouteLoaderData('staff') as User
+export default function Tickets({ loaderData: tickets }: Route.ComponentProps) {
+  const me = useRouteLoaderData('routes/staff') as User
   const [searchParams, setSearchParams] = useSearchParams()
 
   const setFilter = (name: string, value: string) => {
