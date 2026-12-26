@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { requireUser, userExists, type User } from '../auth.js'
 import { addStaffReply, createTicket, findVisibleTicket, listMessages, listTickets, updateTicket, type Ticket } from '../db/tickets.js'
+import { wakeMailer } from '../mail.js'
 import { listQuery, newTicket, reply, ticketPatch, validate } from '../validate.js'
 
 // パスの :id の問い合わせを読み、c.var.ticket に入れる。ない、または見えないときは 404
@@ -20,9 +21,11 @@ export default new Hono()
   .get('/:id', requireUser, requireTicket, (c) =>
     c.json({ ...c.var.ticket, messages: listMessages(c.var.ticket.id) }),
   )
-  .post('/:id/messages', requireUser, requireTicket, validate('json', reply), (c) =>
-    c.json(addStaffReply(c.var.ticket.id, c.req.valid('json').body), 201),
-  )
+  .post('/:id/messages', requireUser, requireTicket, validate('json', reply), (c) => {
+    const message = addStaffReply(c.var.ticket, c.req.valid('json').body)
+    wakeMailer()
+    return c.json(message, 201)
+  })
   .patch('/:id', requireUser, requireTicket, validate('json', ticketPatch), (c) => {
     const patch = c.req.valid('json')
     if (typeof patch.assigneeId === 'number' && !userExists(patch.assigneeId)) {

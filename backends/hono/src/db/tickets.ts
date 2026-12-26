@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNull, or } from 'drizzle-orm'
 import { db } from './index.js'
-import { messages, tickets } from './schema.js'
+import { mailJobs, messages, tickets } from './schema.js'
 
 export type Ticket = typeof tickets.$inferSelect
 
@@ -45,10 +45,12 @@ export function createTicket({ body, ...input }: { subject: string; customerEmai
   })
 }
 
-export function addStaffReply(ticketId: number, body: string) {
+export function addStaffReply(ticket: Ticket, body: string) {
   return db.transaction((tx) => {
-    tx.update(tickets).set({ status: 'answered' }).where(eq(tickets.id, ticketId)).run()
-    return tx.insert(messages).values({ ticketId, author: 'staff', body }).returning().get()
+    tx.update(tickets).set({ status: 'answered' }).where(eq(tickets.id, ticket.id)).run()
+    // 返信と同じトランザクションで積み、返信だけが残ることを防ぐ
+    tx.insert(mailJobs).values({ recipient: ticket.customerEmail, subject: `Re: ${ticket.subject}`, body }).run()
+    return tx.insert(messages).values({ ticketId: ticket.id, author: 'staff', body }).returning().get()
   })
 }
 
