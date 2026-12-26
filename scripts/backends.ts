@@ -2,7 +2,15 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export type Target = { directory: string; manifest: string; install: string; typecheck: string; start: string }
+// build はフロントエンドだけが使う
+export type Target = {
+  directory: string
+  manifest: string
+  install: string
+  typecheck: string
+  build?: string
+  start: string
+}
 
 const folder = join(import.meta.dirname, 'targets')
 export const targets: Record<string, Target> = Object.fromEntries(

@@ -9,7 +9,7 @@ import { frontends, type Target } from './backends.ts'
 
 const [name, change = '3', only = ''] = process.argv.slice(2)
 // build は、API_URL と PORT を渡して、起動の前に1回実行する
-const frontend = frontends[name] as (Target & { build?: string }) | undefined
+const frontend = frontends[name] as Target | undefined
 if (!frontend) throw new Error(`使い方: node scripts/e2e.ts <${Object.keys(frontends).join('|')}> <0〜3> [faq]`)
 
 const root = resolve(import.meta.dirname, '..')

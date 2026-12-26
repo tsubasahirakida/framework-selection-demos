@@ -44,7 +44,8 @@ sorted.forEach((to, index) => {
   const status = new Map(lines(git('diff', '--name-status', ...range)).map((line) => line.split('\t').reverse() as [string, string]))
   const files = lines(git('diff', '--numstat', ...range)).map((line) => {
     const [plus, minus, path] = line.split('\t')
-    return { path, plus: Number(plus), minus: Number(minus), kind: status.get(path) ?? '?' }
+    // 画像などのバイナリは行数の代わりに - が返るので、0行と数える
+    return { path, plus: Number(plus) || 0, minus: Number(minus) || 0, kind: status.get(path) ?? '?' }
   })
   const written = files.filter((file) => !generated.test(file.path))
   const sum = (key: 'plus' | 'minus') => written.reduce((total, file) => total + file[key], 0)
