@@ -25,6 +25,15 @@ export function parseNewTicket(input: Input) {
   return { subject, customerEmail, body }
 }
 
+export function parseLogin(input: Input) {
+  const email = text(input.email, 254)
+  const password = typeof input.password === 'string' && input.password !== '' ? input.password : undefined
+  if (!email || !password) {
+    throw invalid(Object.entries({ email, password }).filter(([, value]) => !value).map(([name]) => name))
+  }
+  return { email, password }
+}
+
 export function parseReply(input: Input) {
   const body = text(input.body, 10_000)
   if (!body) throw invalid(['body'])
@@ -44,9 +53,15 @@ export function parsePriority(value: unknown): Priority {
 }
 
 // 送られた項目だけを返す。1つもなければ 400
+function parseAssigneeId(value: unknown) {
+  if (value !== null && !Number.isSafeInteger(value)) throw invalid(['assigneeId'])
+  return value as number | null
+}
+
 export function parseTicketPatch(input: Input) {
+  const assigneeId = input.assigneeId === undefined ? undefined : parseAssigneeId(input.assigneeId)
   const status = input.status === undefined ? undefined : parseStatus(input.status)
   const priority = input.priority === undefined ? undefined : parsePriority(input.priority)
-  if (!status && !priority) throw invalid(['status', 'priority'])
-  return { status, priority }
+  if (!status && !priority && assigneeId === undefined) throw invalid(['status', 'priority', 'assigneeId'])
+  return { status, priority, assigneeId }
 }

@@ -12,6 +12,8 @@ export class HttpError extends Error {
 
 export const notFound = () => new HttpError(404, { error: 'not_found' })
 export const invalid = (fields: string[]) => new HttpError(400, { error: 'invalid', fields })
+export const unauthorized = () => new HttpError(401, { error: 'unauthorized' })
+export const forbidden = () => new HttpError(403, { error: 'forbidden' })
 
 const maxBytes = 100_000
 

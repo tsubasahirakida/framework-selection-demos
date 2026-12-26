@@ -12,6 +12,7 @@ export type Ticket = {
   customerEmail: string
   status: Status
   priority: Priority
+  assigneeId: number | null
   createdAt: string
 }
 
@@ -24,7 +25,7 @@ export type Message = {
 }
 
 // DB の列名（snake_case）と、API のキー（camelCase）の対応はここで書く
-type TicketRow = { id: number; subject: string; customer_email: string; status: Status; priority: Priority; created_at: string }
+type TicketRow = { id: number; subject: string; customer_email: string; status: Status; priority: Priority; assignee_id: number | null; created_at: string }
 
 const toTicket = (row: TicketRow): Ticket => ({
   id: row.id,
@@ -32,6 +33,7 @@ const toTicket = (row: TicketRow): Ticket => ({
   customerEmail: row.customer_email,
   status: row.status,
   priority: row.priority,
+  assigneeId: row.assignee_id,
   createdAt: row.created_at,
 })
 
@@ -40,14 +42,18 @@ export function findTicket(db: DatabaseSync, id: number) {
   return row && toTicket(row)
 }
 
-export function listTickets(db: DatabaseSync, filter: { status?: Status; priority?: Priority }) {
+// 見えるのは、自分の担当と未担当だけ
+export const canSee = (ticket: Ticket, userId: number) => ticket.assigneeId === null || ticket.assigneeId === userId
+
+export function listTickets(db: DatabaseSync, userId: number, filter: { status?: Status; priority?: Priority }) {
   const rows = db
     .prepare(
       `SELECT * FROM tickets
-       WHERE (:status IS NULL OR status = :status) AND (:priority IS NULL OR priority = :priority)
+       WHERE (assignee_id IS NULL OR assignee_id = :userId)
+         AND (:status IS NULL OR status = :status) AND (:priority IS NULL OR priority = :priority)
        ORDER BY created_at DESC, id DESC`,
     )
-    .all({ status: filter.status ?? null, priority: filter.priority ?? null }) as TicketRow[]
+    .all({ userId, status: filter.status ?? null, priority: filter.priority ?? null }) as TicketRow[]
   return rows.map(toTicket)
 }
 
@@ -86,8 +92,14 @@ export function addStaffReply(db: DatabaseSync, ticketId: number, body: string) 
   })
 }
 
-export function updateTicket(db: DatabaseSync, id: number, patch: { status?: Status; priority?: Priority }) {
+export type TicketPatch = { status?: Status; priority?: Priority; assigneeId?: number | null }
+
+export function updateTicket(db: DatabaseSync, id: number, patch: TicketPatch) {
   db.prepare('UPDATE tickets SET status = coalesce(?, status), priority = coalesce(?, priority) WHERE id = ?')
     .run(patch.status ?? null, patch.priority ?? null, id)
+  // assigneeId は null（担当を外す）も指定できるので、coalesce を使わない
+  if (patch.assigneeId !== undefined) {
+    db.prepare('UPDATE tickets SET assignee_id = ? WHERE id = ?').run(patch.assigneeId, id)
+  }
   return findTicket(db, id)!
 }

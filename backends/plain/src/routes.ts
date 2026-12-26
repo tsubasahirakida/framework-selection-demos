@@ -1,19 +1,28 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
+import { authenticate, currentUser, endSession, isCrossOrigin, startSession, userExists } from './auth.ts'
 import { findFaq, listFaqs } from './faqs.ts'
-import { HttpError, notFound, readJson, send, type Reply } from './http.ts'
-import { addStaffReply, createTicket, findTicket, listMessages, listTickets, updateTicket } from './tickets.ts'
-import { parseNewTicket, parsePriority, parseReply, parseStatus, parseTicketPatch } from './validate.ts'
+import { forbidden, HttpError, invalid, notFound, readJson, send, unauthorized, type Reply } from './http.ts'
+import { addStaffReply, canSee, createTicket, findTicket, listMessages, listTickets, updateTicket } from './tickets.ts'
+import { parseLogin, parseNewTicket, parsePriority, parseReply, parseStatus, parseTicketPatch } from './validate.ts'
 
 type Context = { req: IncomingMessage; db: DatabaseSync; url: URL; params: Record<string, string | undefined> }
 type Route = [method: string, path: string, handler: (context: Context) => Reply | Promise<Reply>]
 
 const ok = (body: unknown, status = 200): Reply => ({ status, body })
 
-// パスの :id の問い合わせを返す。なければ 404
-function requireTicket({ db, params }: Context) {
+function requireUser({ db, req }: Context) {
+  const user = currentUser(db, req)
+  if (!user) throw unauthorized()
+  return user
+}
+
+// パスの :id の問い合わせを返す。ない、または見えないときは 404
+function requireTicket(context: Context) {
+  const { db, params } = context
+  const user = requireUser(context)
   const ticket = /^[1-9]\d*$/.test(params.id ?? '') ? findTicket(db, Number(params.id)) : undefined
-  if (!ticket) throw notFound()
+  if (!ticket || !canSee(ticket, user.id)) throw notFound()
   return ticket
 }
 
@@ -25,10 +34,21 @@ const routes: Route[] = [
     return ok(faq)
   }],
   ['POST', '/tickets', async ({ req, db }) => ok(createTicket(db, parseNewTicket(await readJson(req))), 201)],
-  ['GET', '/tickets', ({ db, url }) => {
+  ['POST', '/login', async ({ req, db }) => {
+    const { email, password } = parseLogin(await readJson(req))
+    const user = authenticate(db, email, password)
+    if (!user) throw unauthorized()
+    endSession(db, req)
+    return { status: 200, body: user, headers: { 'set-cookie': startSession(db, user.id) } }
+  }],
+  ['POST', '/logout', ({ req, db }) => ({ status: 204, headers: { 'set-cookie': endSession(db, req) } })],
+  ['GET', '/me', (context) => ok(requireUser(context))],
+  ['GET', '/tickets', (context) => {
+    const { db, url } = context
+    const user = requireUser(context)
     const status = url.searchParams.get('status')
     const priority = url.searchParams.get('priority')
-    return ok(listTickets(db, {
+    return ok(listTickets(db, user.id, {
       status: status === null ? undefined : parseStatus(status),
       priority: priority === null ? undefined : parsePriority(priority),
     }))
@@ -45,6 +65,7 @@ const routes: Route[] = [
   ['PATCH', '/tickets/:id', async (context) => {
     const ticket = requireTicket(context)
     const patch = parseTicketPatch(await readJson(context.req))
+    if (typeof patch.assigneeId === 'number' && !userExists(context.db, patch.assigneeId)) throw invalid(['assigneeId'])
     return ok(updateTicket(context.db, ticket.id, patch))
   }],
 ]
@@ -52,6 +73,8 @@ const routes: Route[] = [
 const compiled = routes.map(([method, pathname, handler]) => ({ method, pattern: new URLPattern({ pathname }), handler }))
 
 async function route(db: DatabaseSync, req: IncomingMessage): Promise<Reply> {
+  // どのルートよりも先に断る
+  if (isCrossOrigin(req)) throw forbidden()
   const url = new URL(req.url ?? '/', 'http://localhost')
   for (const { method, pattern, handler } of compiled) {
     const match = req.method === method ? pattern.exec({ pathname: url.pathname }) : null
