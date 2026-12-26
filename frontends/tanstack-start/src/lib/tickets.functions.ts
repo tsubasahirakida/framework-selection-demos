@@ -39,6 +39,12 @@ export const changePriority = createServerFn({ method: 'POST' })
     await send('PATCH', ticketPath(data.id), { priority: data.priority })
   })
 
+export const assignTicket = createServerFn({ method: 'POST' })
+  .validator((input: { id: number; assigneeId: number | null }) => input)
+  .handler(async ({ data }) => {
+    await send('PATCH', ticketPath(data.id), { assigneeId: data.assigneeId })
+  })
+
 export const closeTicket = createServerFn({ method: 'POST' })
   .validator((id: number) => id)
   .handler(async ({ data }) => {

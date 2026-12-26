@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as TicketsRouteRouteImport } from './routes/tickets/route'
 import { Route as FaqsIndexRouteImport } from './routes/faqs/index'
 import { Route as FaqsSlugRouteImport } from './routes/faqs/$slug'
 import { Route as TicketsIndexRouteImport } from './routes/tickets/index'
@@ -26,6 +28,16 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TicketsRouteRoute = TicketsRouteRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FaqsIndexRoute = FaqsIndexRouteImport.update({
   id: '/faqs/',
   path: '/faqs/',
@@ -37,19 +49,21 @@ const FaqsSlugRoute = FaqsSlugRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const TicketsIndexRoute = TicketsIndexRouteImport.update({
-  id: '/tickets/',
-  path: '/tickets/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => TicketsRouteRoute,
 } as any)
 const TicketsIdRoute = TicketsIdRouteImport.update({
-  id: '/tickets/$id',
-  path: '/tickets/$id',
-  getParentRoute: () => rootRouteImport,
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => TicketsRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/tickets': typeof TicketsRouteRouteWithChildren
   '/contact': typeof ContactRoute
+  '/login': typeof LoginRoute
   '/faqs/$slug': typeof FaqsSlugRoute
   '/tickets/$id': typeof TicketsIdRoute
   '/faqs/': typeof FaqsIndexRoute
@@ -58,6 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
+  '/login': typeof LoginRoute
   '/faqs/$slug': typeof FaqsSlugRoute
   '/tickets/$id': typeof TicketsIdRoute
   '/faqs': typeof FaqsIndexRoute
@@ -66,7 +81,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/tickets': typeof TicketsRouteRouteWithChildren
   '/contact': typeof ContactRoute
+  '/login': typeof LoginRoute
   '/faqs/$slug': typeof FaqsSlugRoute
   '/tickets/$id': typeof TicketsIdRoute
   '/faqs/': typeof FaqsIndexRoute
@@ -75,13 +92,29 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/contact' | '/faqs/$slug' | '/tickets/$id' | '/faqs/' | '/tickets/'
+    | '/'
+    | '/tickets'
+    | '/contact'
+    | '/login'
+    | '/faqs/$slug'
+    | '/tickets/$id'
+    | '/faqs/'
+    | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/contact' | '/faqs/$slug' | '/tickets/$id' | '/faqs' | '/tickets'
+  to:
+    | '/'
+    | '/contact'
+    | '/login'
+    | '/faqs/$slug'
+    | '/tickets/$id'
+    | '/faqs'
+    | '/tickets'
   id:
     | '__root__'
     | '/'
+    | '/tickets'
     | '/contact'
+    | '/login'
     | '/faqs/$slug'
     | '/tickets/$id'
     | '/faqs/'
@@ -90,11 +123,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  TicketsRouteRoute: typeof TicketsRouteRouteWithChildren
   ContactRoute: typeof ContactRoute
+  LoginRoute: typeof LoginRoute
   FaqsSlugRoute: typeof FaqsSlugRoute
-  TicketsIdRoute: typeof TicketsIdRoute
   FaqsIndexRoute: typeof FaqsIndexRoute
-  TicketsIndexRoute: typeof TicketsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -113,6 +146,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tickets': {
+      id: '/tickets'
+      path: '/tickets'
+      fullPath: '/tickets'
+      preLoaderRoute: typeof TicketsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/faqs/': {
       id: '/faqs/'
       path: '/faqs'
@@ -129,28 +176,42 @@ declare module '@tanstack/react-router' {
     }
     '/tickets/': {
       id: '/tickets/'
-      path: '/tickets'
+      path: '/'
       fullPath: '/tickets/'
       preLoaderRoute: typeof TicketsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof TicketsRouteRoute
     }
     '/tickets/$id': {
       id: '/tickets/$id'
-      path: '/tickets/$id'
+      path: '/$id'
       fullPath: '/tickets/$id'
       preLoaderRoute: typeof TicketsIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof TicketsRouteRoute
     }
   }
 }
 
+interface TicketsRouteRouteChildren {
+  TicketsIdRoute: typeof TicketsIdRoute
+  TicketsIndexRoute: typeof TicketsIndexRoute
+}
+
+const TicketsRouteRouteChildren: TicketsRouteRouteChildren = {
+  TicketsIdRoute: TicketsIdRoute,
+  TicketsIndexRoute: TicketsIndexRoute,
+}
+
+const TicketsRouteRouteWithChildren = TicketsRouteRoute._addFileChildren(
+  TicketsRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  TicketsRouteRoute: TicketsRouteRouteWithChildren,
   ContactRoute: ContactRoute,
+  LoginRoute: LoginRoute,
   FaqsSlugRoute: FaqsSlugRoute,
-  TicketsIdRoute: TicketsIdRoute,
   FaqsIndexRoute: FaqsIndexRoute,
-  TicketsIndexRoute: TicketsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -8,9 +8,11 @@ export type Ticket = {
   customerEmail: string
   status: Status
   priority: Priority
+  assigneeId: number | null
   createdAt: string
 }
 export type Message = { id: number; ticketId: number; author: 'customer' | 'staff'; body: string; createdAt: string }
+export type User = { id: number; email: string }
 export type TicketDetail = Ticket & { messages: Message[] }
 export type TicketSearch = { status?: Status; priority?: Priority }
 

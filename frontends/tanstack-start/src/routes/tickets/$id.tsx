@@ -1,7 +1,13 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import { useOptimistic, useState, useTransition, type SubmitEvent } from 'react'
-import { changePriority, closeTicket, getTicket, replyTicket } from '../../lib/tickets.functions'
+import {
+  assignTicket,
+  changePriority,
+  closeTicket,
+  getTicket,
+  replyTicket,
+} from '../../lib/tickets.functions'
 import { priorityLabels, statusLabels, type Priority } from '../../lib/types'
 
 export const Route = createFileRoute('/tickets/$id')({
@@ -16,6 +22,9 @@ function TicketPage() {
   const reply = useServerFn(replyTicket)
   const close = useServerFn(closeTicket)
   const save = useServerFn(changePriority)
+  const assign = useServerFn(assignTicket)
+  const { user } = Route.useRouteContext()
+  const mine = ticket.assigneeId === user.id
   const [failed, setFailed] = useState(false)
   const [pending, startTransition] = useTransition()
   // 選んだらすぐ保存する。送っている間は、選んだ値を表示する
@@ -48,12 +57,22 @@ function TicketPage() {
       await router.invalidate()
     })
 
+  const toggleAssignee = () =>
+    startTransition(async () => {
+      await assign({ data: { id: ticket.id, assigneeId: mine ? null : user.id } })
+      await router.invalidate()
+    })
+
   return (
     <>
       <Link to="/tickets">一覧へ戻る</Link>
       <h1>{ticket.subject}</h1>
       <p>{ticket.customerEmail}</p>
       <p data-testid="ticket-status">{statusLabels[ticket.status]}</p>
+      <p data-testid="ticket-assignee">{mine ? '自分' : '未担当'}</p>
+      <button type="button" onClick={toggleAssignee} disabled={pending}>
+        {mine ? '担当を外す' : '自分が担当する'}
+      </button>
       <label>
         優先度{' '}
         <select value={priority} onChange={(event) => selectPriority(event.target.value as Priority)}>

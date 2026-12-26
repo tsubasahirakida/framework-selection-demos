@@ -55,6 +55,8 @@ function Filter({ label, options, value, onChange }: FilterProps) {
 function TicketsPage() {
   const tickets = Route.useLoaderData()
   const search = Route.useSearch()
+  // 親のルートの beforeLoad が返した値が、型付きで届く
+  const { user } = Route.useRouteContext()
   const navigate = Route.useNavigate()
 
   return (
@@ -82,6 +84,7 @@ function TicketsPage() {
             <th>件名</th>
             <th>状態</th>
             <th>優先度</th>
+            <th>担当</th>
             <th>受付日時</th>
           </tr>
         </thead>
@@ -95,6 +98,7 @@ function TicketsPage() {
               </td>
               <td>{statusLabels[ticket.status]}</td>
               <td>{priorityLabels[ticket.priority]}</td>
+              <td>{ticket.assigneeId === user.id ? '自分' : '未担当'}</td>
               {/* サーバとブラウザで同じ文字になるように、時間帯を指定する */}
               <td>{new Date(ticket.createdAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</td>
             </tr>
