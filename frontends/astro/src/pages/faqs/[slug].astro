@@ -1,0 +1,21 @@
+---
+import type { InferGetStaticPropsType } from 'astro'
+import Layout from '../../layouts/Layout.astro'
+import { get, type Faq } from '../../lib/api'
+
+// ビルドのときに、作るページの一覧と中身を API から取る
+export async function getStaticPaths() {
+  const faqs = await get<Faq[]>('/faqs')
+  return Promise.all(
+    faqs.map(async ({ slug }) => ({ params: { slug }, props: { faq: await get<Faq>(`/faqs/${slug}`) } })),
+  )
+}
+
+const { faq } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>
+---
+
+<Layout title={faq.title}>
+  <h1>{faq.title}</h1>
+  <p>{faq.body}</p>
+  <a href="/faqs">一覧へ戻る</a>
+</Layout>

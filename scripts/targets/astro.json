@@ -1,0 +1,8 @@
+{
+  "directory": "frontends/astro",
+  "manifest": "package.json",
+  "install": "npm ci",
+  "typecheck": "npm run typecheck",
+  "build": "npm run build",
+  "start": "npm run preview -- --host 127.0.0.1 --port $PORT"
+}

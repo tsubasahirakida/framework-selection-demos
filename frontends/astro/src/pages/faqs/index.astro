@@ -1,0 +1,13 @@
+---
+import Layout from '../../layouts/Layout.astro'
+import { get, type Faq } from '../../lib/api'
+
+const faqs = await get<Pick<Faq, 'slug' | 'title'>[]>('/faqs')
+---
+
+<Layout title="よくある質問">
+  <h1>よくある質問</h1>
+  <ul>
+    {faqs.map((faq) => <li><a href={`/faqs/${faq.slug}`}>{faq.title}</a></li>)}
+  </ul>
+</Layout>
