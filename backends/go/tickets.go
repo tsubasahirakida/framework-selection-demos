@@ -141,14 +141,18 @@ func createTicket(db *sql.DB, input newTicketInput) (Ticket, error) {
 	return findTicket(db, id)
 }
 
-func addStaffReply(db *sql.DB, ticketID int64, body string) (Message, error) {
+// 返信と、客へ送るメールのジョブを、まとめて保存する
+func addStaffReply(db *sql.DB, ticket Ticket, body string) (Message, error) {
 	var message Message
 	err := transaction(db, func(tx *sql.Tx) error {
-		if _, err := tx.Exec("UPDATE tickets SET status = 'answered' WHERE id = ?", ticketID); err != nil {
+		if _, err := tx.Exec("UPDATE tickets SET status = 'answered' WHERE id = ?", ticket.ID); err != nil {
+			return err
+		}
+		if err := enqueueMail(tx, ticket.CustomerEmail, "Re: "+ticket.Subject, body); err != nil {
 			return err
 		}
 		var err error
-		message, err = addMessage(tx, ticketID, "staff", body)
+		message, err = addMessage(tx, ticket.ID, "staff", body)
 		return err
 	})
 	return message, err

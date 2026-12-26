@@ -7,11 +7,12 @@ import (
 )
 
 type app struct {
-	db *sql.DB
+	db     *sql.DB
+	mailer *mailer
 }
 
-func newHandler(db *sql.DB) http.Handler {
-	a := &app{db: db}
+func newHandler(db *sql.DB, mailer *mailer) http.Handler {
+	a := &app{db: db, mailer: mailer}
 	mux := http.NewServeMux()
 	mux.Handle("GET /faqs", handler(a.listFaqs))
 	mux.Handle("GET /faqs/{slug}", handler(a.getFaq))
@@ -164,10 +165,12 @@ func (a *app) reply(w http.ResponseWriter, r *http.Request, user User) error {
 	if err := input.validate(); err != nil {
 		return err
 	}
-	message, err := addStaffReply(a.db, ticket.ID, input.Body)
+	message, err := addStaffReply(a.db, ticket, input.Body)
 	if err != nil {
 		return err
 	}
+	// 送信は待たない
+	a.mailer.notify()
 	return writeJSON(w, http.StatusCreated, message)
 }
 
