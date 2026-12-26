@@ -1,0 +1,8 @@
+{
+  "directory": "frontends/react-vite",
+  "manifest": "package.json",
+  "install": "npm ci",
+  "typecheck": "npm run typecheck",
+  "build": "npm run build",
+  "start": "npm run start"
+}
