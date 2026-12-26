@@ -1,12 +1,38 @@
 import { Link, useLoaderData, useSearchParams, type LoaderFunctionArgs } from 'react-router'
-import { get, statusLabels, type Ticket } from '../api.ts'
+import { get, priorityLabels, statusLabels, type Ticket } from '../api.ts'
 
 export function ticketsLoader({ request }: LoaderFunctionArgs) {
   // URL の絞り込みを、そのまま API に渡す
-  const status = new URL(request.url).searchParams.get('status')
+  const { searchParams } = new URL(request.url)
   const query = new URLSearchParams()
-  if (status) query.set('status', status)
+  for (const name of ['status', 'priority']) {
+    const value = searchParams.get(name)
+    if (value) query.set(name, value)
+  }
   return get<Ticket[]>(`/tickets?${query}`)
+}
+
+type FilterProps = {
+  label: string
+  options: Record<string, string>
+  value: string | null
+  onChange: (value: string) => void
+}
+
+function Filter({ label, options, value, onChange }: FilterProps) {
+  return (
+    <label>
+      {label}{' '}
+      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)}>
+        <option value="">すべて</option>
+        {Object.entries(options).map(([key, text]) => (
+          <option key={key} value={key}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
 }
 
 export function Tickets() {
@@ -24,22 +50,19 @@ export function Tickets() {
   return (
     <>
       <h1>問い合わせ一覧</h1>
-      <label>
-        状態{' '}
-        <select value={searchParams.get('status') ?? ''} onChange={(event) => setFilter('status', event.target.value)}>
-          <option value="">すべて</option>
-          {Object.entries(statusLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Filter label="状態" options={statusLabels} value={searchParams.get('status')} onChange={(v) => setFilter('status', v)} />
+      <Filter
+        label="優先度"
+        options={priorityLabels}
+        value={searchParams.get('priority')}
+        onChange={(v) => setFilter('priority', v)}
+      />
       <table>
         <thead>
           <tr>
             <th>件名</th>
             <th>状態</th>
+            <th>優先度</th>
             <th>受付日時</th>
           </tr>
         </thead>
@@ -50,6 +73,7 @@ export function Tickets() {
                 <Link to={`/tickets/${ticket.id}`}>{ticket.subject}</Link>
               </td>
               <td>{statusLabels[ticket.status]}</td>
+              <td>{priorityLabels[ticket.priority]}</td>
               <td>{new Date(ticket.createdAt).toLocaleString('ja-JP')}</td>
             </tr>
           ))}

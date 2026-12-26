@@ -1,5 +1,14 @@
-import { Form, Link, useActionData, useLoaderData, useNavigation, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
-import { get, invalidFields, send, statusLabels, type TicketDetail } from '../api.ts'
+import {
+  Form,
+  Link,
+  useActionData,
+  useFetcher,
+  useLoaderData,
+  useNavigation,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from 'react-router'
+import { get, invalidFields, priorityLabels, send, statusLabels, type TicketDetail } from '../api.ts'
 
 const ticketPath = (id: string) => `/tickets/${encodeURIComponent(id)}`
 
@@ -9,10 +18,11 @@ export const ticketLoader = ({ params }: LoaderFunctionArgs) => get<TicketDetail
 export async function ticketAction({ request, params }: ActionFunctionArgs) {
   const form = await request.formData()
   const path = ticketPath(params.id!)
+  const intent = form.get('intent')
   const response =
-    form.get('intent') === 'close'
-      ? await send('PATCH', path, { status: 'closed' })
-      : await send('POST', `${path}/messages`, { body: form.get('body') })
+    intent === 'reply'
+      ? await send('POST', `${path}/messages`, { body: form.get('body') })
+      : await send('PATCH', path, intent === 'close' ? { status: 'closed' } : { priority: form.get('priority') })
   return { fields: await invalidFields(response) }
 }
 
@@ -20,12 +30,28 @@ export function TicketPage() {
   const ticket = useLoaderData<typeof ticketLoader>()
   const result = useActionData<typeof ticketAction>()
   const busy = useNavigation().state !== 'idle'
+  // 選んだらすぐ保存する。送っている間は、選んだ値を表示する
+  const fetcher = useFetcher()
+  const priority = String(fetcher.formData?.get('priority') ?? ticket.priority)
   return (
     <>
       <Link to="/tickets">一覧へ戻る</Link>
       <h1>{ticket.subject}</h1>
       <p>{ticket.customerEmail}</p>
       <p data-testid="ticket-status">{statusLabels[ticket.status]}</p>
+      <label>
+        優先度{' '}
+        <select
+          value={priority}
+          onChange={(event) => fetcher.submit({ intent: 'priority', priority: event.target.value }, { method: 'post' })}
+        >
+          {Object.entries(priorityLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       <ul data-testid="messages">
         {ticket.messages.map((message) => (
           <li key={message.id}>
