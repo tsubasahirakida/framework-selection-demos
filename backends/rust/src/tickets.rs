@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
 use crate::error::ApiError;
-use crate::input::{Field, Input, invalid_fields, is_email, text};
+use crate::input::{Field, Input, invalid_fields, is_email, optional, text};
 
 // DB の文字列と Rust の列挙型の対応。ここにない値は作れない
 #[derive(Clone, Copy, Serialize, Deserialize, sqlx::Type)]
@@ -16,6 +16,15 @@ pub enum Status {
     Open,
     Answered,
     Closed,
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "lowercase")]
+#[sqlx(rename_all = "lowercase")]
+pub enum Priority {
+    Low,
+    Normal,
+    High,
 }
 
 #[derive(Clone, Copy, Serialize, sqlx::Type)]
@@ -33,6 +42,7 @@ pub struct Ticket {
     subject: String,
     customer_email: String,
     status: Status,
+    priority: Priority,
     created_at: String,
 }
 
@@ -57,6 +67,8 @@ pub struct TicketDetail {
 pub struct ListQuery {
     #[serde(default)]
     status: Field<Status>,
+    #[serde(default)]
+    priority: Field<Priority>,
 }
 
 #[derive(Deserialize)]
@@ -80,6 +92,8 @@ pub struct Reply {
 pub struct Patch {
     #[serde(default)]
     status: Field<Status>,
+    #[serde(default)]
+    priority: Field<Priority>,
 }
 
 /// パスの id の問い合わせを返す。ないときは 404
@@ -91,7 +105,8 @@ async fn require_ticket(db: &SqlitePool, id: &str) -> Result<Ticket, ApiError> {
 async fn find_ticket(db: &SqlitePool, id: i64) -> Result<Option<Ticket>, sqlx::Error> {
     sqlx::query_as!(
         Ticket,
-        r#"SELECT id, subject, customer_email, status AS "status: Status", created_at
+        r#"SELECT id, subject, customer_email, status AS "status: Status",
+                  priority AS "priority: Priority", created_at
            FROM tickets WHERE id = ?"#,
         id
     )
@@ -103,18 +118,22 @@ pub async fn list(
     State(db): State<SqlitePool>,
     query: Result<Query<ListQuery>, QueryRejection>,
 ) -> Result<Json<Vec<Ticket>>, ApiError> {
-    let status = match query?.0.status {
-        Field::Missing => None,
-        Field::Invalid => return Err(ApiError::Invalid(vec!["status"])),
-        Field::Value(status) => Some(status),
-    };
+    let Query(query) = query?;
+    let mut errors = Vec::new();
+    let status = optional(query.status, "status", &mut errors);
+    let priority = optional(query.priority, "priority", &mut errors);
+    if !errors.is_empty() {
+        return Err(ApiError::Invalid(errors));
+    }
     let tickets = sqlx::query_as!(
         Ticket,
-        r#"SELECT id, subject, customer_email, status AS "status: Status", created_at
+        r#"SELECT id, subject, customer_email, status AS "status: Status",
+                  priority AS "priority: Priority", created_at
            FROM tickets
-           WHERE (?1 IS NULL OR status = ?1)
+           WHERE (?1 IS NULL OR status = ?1) AND (?2 IS NULL OR priority = ?2)
            ORDER BY created_at DESC, id DESC"#,
-        status
+        status,
+        priority
     )
     .fetch_all(&db)
     .await?;
@@ -219,13 +238,20 @@ pub async fn update(
     Input(patch): Input<Patch>,
 ) -> Result<Json<Ticket>, ApiError> {
     let ticket = require_ticket(&db, &id).await?;
-    let status = match patch.status {
-        Field::Value(status) => status,
-        _ => return Err(ApiError::Invalid(vec!["status"])),
-    };
+    let mut errors = Vec::new();
+    let status = optional(patch.status, "status", &mut errors);
+    let priority = optional(patch.priority, "priority", &mut errors);
+    if errors.is_empty() && status.is_none() && priority.is_none() {
+        errors = vec!["status", "priority"];
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::Invalid(errors));
+    }
     sqlx::query!(
-        "UPDATE tickets SET status = ? WHERE id = ?",
+        "UPDATE tickets SET status = coalesce(?, status), priority = coalesce(?, priority)
+         WHERE id = ?",
         status,
+        priority,
         ticket.id
     )
     .execute(&db)

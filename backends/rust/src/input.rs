@@ -43,6 +43,22 @@ impl<'de, T: DeserializeOwned> Deserialize<'de> for Field<T> {
     }
 }
 
+/// 省略できる項目。不正なら名前を errors に足す
+pub fn optional<T>(
+    field: Field<T>,
+    name: &'static str,
+    errors: &mut Vec<&'static str>,
+) -> Option<T> {
+    match field {
+        Field::Missing => None,
+        Field::Invalid => {
+            errors.push(name);
+            None
+        }
+        Field::Value(value) => Some(value),
+    }
+}
+
 /// 使える文字列なら前後の空白を除いて返し、そうでなければ None
 pub fn text(field: Field<String>, max: usize) -> Option<String> {
     let Field::Value(value) = field else {
