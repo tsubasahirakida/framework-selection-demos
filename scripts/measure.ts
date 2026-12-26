@@ -14,7 +14,7 @@ const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' 
 const lines = (text: string) => (text ? text.split('\n') : [])
 
 // コマンドが生成するファイルは別に数える
-const generated = /(^|\/)(package-lock\.json|go\.sum|Cargo\.lock|Gemfile\.lock|uv\.lock|requirements\.lock)$/
+const generated = /(^|\/)(package-lock\.json|go\.sum|Cargo\.lock|\.sqlx\/[^/]+\.json|Gemfile\.lock|uv\.lock|requirements\.lock)$/
 
 function dependencies(ref: string): Dependencies {
   try {
