@@ -4,11 +4,12 @@ import { redirect } from 'next/navigation'
 import { send } from '@/lib/api'
 import { deleteSession, saveSession } from '@/lib/session'
 
-export async function login(_: { failed: boolean }, formData: FormData) {
+export async function login(_: { failed: boolean; done: boolean }, formData: FormData) {
   const response = await send('POST', '/login', { email: formData.get('email'), password: formData.get('password') })
-  if (!response.ok) return { failed: true }
+  if (!response.ok) return { failed: true, done: false }
   await saveSession(response.headers.getSetCookie()[0])
-  redirect('/tickets')
+  // redirect() は使わない。移動は、画面の側でページ全体を読み込み直して行う
+  return { failed: false, done: true }
 }
 
 export async function logout() {
