@@ -5,6 +5,7 @@ class Ticket < ApplicationRecord
   has_many :messages, -> { order(:created_at, :id) }, inverse_of: :ticket
 
   enum :status, %w[open answered closed].index_by(&:itself), validate: true
+  enum :priority, %w[low normal high].index_by(&:itself), validate: true
 
   normalizes :subject, :customer_email, :body, with: ->(value) { value.strip }
 
@@ -23,6 +24,6 @@ class Ticket < ApplicationRecord
   end
 
   def as_json(options = nil)
-    super({ only: %i[id subject customer_email status created_at] }.merge(options.to_h))
+    super({ only: %i[id subject customer_email status priority created_at] }.merge(options.to_h))
   end
 end
