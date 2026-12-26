@@ -5,12 +5,14 @@ from sqlmodel import col, select
 
 from app.db import SessionDep
 from app.dependencies import TicketDep
+from app.errors import Invalid
 from app.models import (
     Author,
     Message,
     MessageOut,
     NewReply,
     NewTicket,
+    Priority,
     Status,
     Ticket,
     TicketDetail,
@@ -31,10 +33,14 @@ def create_ticket(new: NewTicket, session: SessionDep) -> Ticket:
 
 
 @router.get("", response_model=list[TicketOut])
-def list_tickets(session: SessionDep, status: Status | None = None) -> Sequence[Ticket]:
+def list_tickets(
+    session: SessionDep, status: Status | None = None, priority: Priority | None = None
+) -> Sequence[Ticket]:
     query = select(Ticket).order_by(col(Ticket.created_at).desc(), col(Ticket.id).desc())
     if status:
         query = query.where(Ticket.status == status)
+    if priority:
+        query = query.where(Ticket.priority == priority)
     return session.exec(query).all()
 
 
@@ -54,6 +60,9 @@ def reply(ticket: TicketDep, new: NewReply, session: SessionDep) -> Message:
 
 @router.patch("/{ticket_id}", response_model=TicketOut)
 def update_ticket(ticket: TicketDep, update: TicketUpdate, session: SessionDep) -> Ticket:
-    ticket.sqlmodel_update(update.model_dump(exclude_unset=True))
+    changes = update.model_dump(exclude_unset=True)
+    if not changes:
+        raise Invalid(["status", "priority"])
+    ticket.sqlmodel_update(changes)
     session.commit()
     return ticket
