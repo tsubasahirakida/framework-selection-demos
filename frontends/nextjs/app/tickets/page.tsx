@@ -1,0 +1,42 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { get } from '@/lib/api'
+import { statusLabels, type Ticket } from '@/lib/types'
+import { Filter } from './filter'
+
+export const metadata: Metadata = { title: '問い合わせ一覧' }
+
+export default async function TicketsPage({ searchParams }: PageProps<'/tickets'>) {
+  // URL の絞り込みを、そのまま API に渡す
+  const { status } = await searchParams
+  const query = new URLSearchParams()
+  if (typeof status === 'string' && status) query.set('status', status)
+  const tickets = await get<Ticket[]>(`/tickets?${query}`)
+
+  return (
+    <>
+      <h1>問い合わせ一覧</h1>
+      <Filter name="status" label="状態" options={statusLabels} />
+      <table>
+        <thead>
+          <tr>
+            <th>件名</th>
+            <th>状態</th>
+            <th>受付日時</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tickets.map((ticket) => (
+            <tr key={ticket.id}>
+              <td>
+                <Link href={`/tickets/${ticket.id}`}>{ticket.subject}</Link>
+              </td>
+              <td>{statusLabels[ticket.status]}</td>
+              <td>{new Date(ticket.createdAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
