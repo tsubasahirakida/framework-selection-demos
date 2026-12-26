@@ -11,6 +11,11 @@ export async function reply(id: number, _: { failed: boolean }, formData: FormDa
   return { failed: false }
 }
 
+export async function changePriority(id: number, priority: string) {
+  await send('PATCH', ticketPath(id), { priority })
+  refresh()
+}
+
 export async function close(id: number) {
   await send('PATCH', ticketPath(id), { status: 'closed' })
   refresh()

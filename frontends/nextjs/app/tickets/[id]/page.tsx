@@ -3,6 +3,7 @@ import { get } from '@/lib/api'
 import { statusLabels, type TicketDetail } from '@/lib/types'
 import { SubmitButton } from '../submit-button'
 import { close } from './actions'
+import { PrioritySelect } from './priority-select'
 import { ReplyForm } from './reply-form'
 
 export default async function TicketPage({ params }: PageProps<'/tickets/[id]'>) {
@@ -14,6 +15,7 @@ export default async function TicketPage({ params }: PageProps<'/tickets/[id]'>)
       <h1>{ticket.subject}</h1>
       <p>{ticket.customerEmail}</p>
       <p data-testid="ticket-status">{statusLabels[ticket.status]}</p>
+      <PrioritySelect id={ticket.id} priority={ticket.priority} />
       <ul data-testid="messages">
         {ticket.messages.map((message) => (
           <li key={message.id}>
