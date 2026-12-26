@@ -18,7 +18,8 @@ type replyInput struct {
 
 // ポインタにすると、項目が送られていない（nil）と空の文字列を区別できる
 type ticketPatch struct {
-	Status *Status `json:"status"`
+	Status   *Status   `json:"status"`
+	Priority *Priority `json:"priority"`
 }
 
 // 前後の空白を除いた値が、空でなく上限以内なら true
@@ -61,8 +62,14 @@ func (in *replyInput) validate() error {
 }
 
 func (p *ticketPatch) validate() error {
-	if p.Status == nil || !p.Status.valid() {
+	if p.Status == nil && p.Priority == nil {
+		return invalid("status", "priority")
+	}
+	if p.Status != nil && !p.Status.valid() {
 		return invalid("status")
+	}
+	if p.Priority != nil && !p.Priority.valid() {
+		return invalid("priority")
 	}
 	return nil
 }

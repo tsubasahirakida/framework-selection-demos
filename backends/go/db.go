@@ -29,6 +29,10 @@ var migrations = []string{
 		('password-reset', 'パスワードを忘れたとき', 'ログイン画面の「パスワードを忘れた」から、登録したメールアドレスを送ってください。'),
 		('delete-account', 'アカウントを削除するとき', '設定の画面から削除を申し込めます。削除すると元に戻せません。');
 	`,
+	// 変更1：既にある行は DEFAULT の normal になる
+	`
+	ALTER TABLE tickets ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high'));
+	`,
 }
 
 func openDatabase(path string) (*sql.DB, error) {

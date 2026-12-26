@@ -65,6 +65,12 @@ func (a *app) listTickets(w http.ResponseWriter, r *http.Request) error {
 			return invalid("status")
 		}
 	}
+	if query.Has("priority") {
+		filter.Priority = Priority(query.Get("priority"))
+		if !filter.Priority.valid() {
+			return invalid("priority")
+		}
+	}
 	tickets, err := listTickets(a.db, filter)
 	if err != nil {
 		return err

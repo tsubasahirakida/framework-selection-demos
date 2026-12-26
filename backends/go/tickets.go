@@ -11,12 +11,17 @@ type Status string
 
 func (s Status) valid() bool { return slices.Contains([]Status{"open", "answered", "closed"}, s) }
 
+type Priority string
+
+func (p Priority) valid() bool { return slices.Contains([]Priority{"low", "normal", "high"}, p) }
+
 type Ticket struct {
-	ID            int64  `json:"id"`
-	Subject       string `json:"subject"`
-	CustomerEmail string `json:"customerEmail"`
-	Status        Status `json:"status"`
-	CreatedAt     string `json:"createdAt"`
+	ID            int64    `json:"id"`
+	Subject       string   `json:"subject"`
+	CustomerEmail string   `json:"customerEmail"`
+	Status        Status   `json:"status"`
+	Priority      Priority `json:"priority"`
+	CreatedAt     string   `json:"createdAt"`
 }
 
 type Message struct {
@@ -29,15 +34,16 @@ type Message struct {
 
 // ゼロ値（空の文字列）は、絞り込まないという意味
 type ticketFilter struct {
-	Status Status
+	Status   Status
+	Priority Priority
 }
 
-const ticketColumns = "id, subject, customer_email, status, created_at"
+const ticketColumns = "id, subject, customer_email, status, priority, created_at"
 
 // Scan は、ticketColumns の順に詰め替える
 func scanTicket(row interface{ Scan(...any) error }) (Ticket, error) {
 	var t Ticket
-	err := row.Scan(&t.ID, &t.Subject, &t.CustomerEmail, &t.Status, &t.CreatedAt)
+	err := row.Scan(&t.ID, &t.Subject, &t.CustomerEmail, &t.Status, &t.Priority, &t.CreatedAt)
 	return t, err
 }
 
@@ -52,9 +58,10 @@ func findTicket(db *sql.DB, id int64) (Ticket, error) {
 func listTickets(db *sql.DB, filter ticketFilter) ([]Ticket, error) {
 	rows, err := db.Query(
 		"SELECT "+ticketColumns+` FROM tickets
-		 WHERE (:status = '' OR status = :status)
+		 WHERE (:status = '' OR status = :status) AND (:priority = '' OR priority = :priority)
 		 ORDER BY created_at DESC, id DESC`,
 		sql.Named("status", filter.Status),
+		sql.Named("priority", filter.Priority),
 	)
 	if err != nil {
 		return nil, err
@@ -142,7 +149,10 @@ func addStaffReply(db *sql.DB, ticketID int64, body string) (Message, error) {
 }
 
 func updateTicket(db *sql.DB, id int64, patch ticketPatch) (Ticket, error) {
-	_, err := db.Exec("UPDATE tickets SET status = coalesce(?, status) WHERE id = ?", patch.Status, id)
+	_, err := db.Exec(
+		"UPDATE tickets SET status = coalesce(?, status), priority = coalesce(?, priority) WHERE id = ?",
+		patch.Status, patch.Priority, id,
+	)
 	if err != nil {
 		return Ticket{}, err
 	}
