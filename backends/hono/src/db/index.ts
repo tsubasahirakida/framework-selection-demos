@@ -1,7 +1,8 @@
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
-import { faqs } from './schema.js'
+import { hashPassword } from '../password.js'
+import { faqs, users } from './schema.js'
 
 const sqlite = new Database(process.env.DATABASE_PATH ?? 'app.sqlite3')
 sqlite.pragma('journal_mode = WAL')
@@ -22,6 +23,14 @@ db.insert(faqs)
       title: 'アカウントを削除するとき',
       body: '設定の画面から削除を申し込めます。削除すると元に戻せません。',
     },
+  ])
+  .onConflictDoNothing()
+  .run()
+
+db.insert(users)
+  .values([
+    { email: 'alice@example.com', passwordHash: hashPassword('alice-password') },
+    { email: 'bob@example.com', passwordHash: hashPassword('bob-password') },
   ])
   .onConflictDoNothing()
   .run()

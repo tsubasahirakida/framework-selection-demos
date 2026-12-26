@@ -1,18 +1,27 @@
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, or } from 'drizzle-orm'
 import { db } from './index.js'
 import { messages, tickets } from './schema.js'
 
 export type Ticket = typeof tickets.$inferSelect
 
-export const findTicket = (id: number) => db.select().from(tickets).where(eq(tickets.id, id)).get()
+// 見えるのは、自分の担当と未担当だけ
+const visibleTo = (userId: number) => or(isNull(tickets.assigneeId), eq(tickets.assigneeId, userId))
 
-export const listTickets = (filter: { status?: Ticket['status']; priority?: Ticket['priority'] }) =>
+export const findVisibleTicket = (id: number, userId: number) =>
+  db
+    .select()
+    .from(tickets)
+    .where(and(eq(tickets.id, id), visibleTo(userId)))
+    .get()
+
+export const listTickets = (userId: number, filter: { status?: Ticket['status']; priority?: Ticket['priority'] }) =>
   db
     .select()
     .from(tickets)
     // and() は undefined の条件を飛ばす
     .where(
       and(
+        visibleTo(userId),
         filter.status ? eq(tickets.status, filter.status) : undefined,
         filter.priority ? eq(tickets.priority, filter.priority) : undefined,
       ),
