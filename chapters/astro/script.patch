@@ -1,0 +1,15 @@
+diff --git a/frontends/astro/src/pages/faqs/[slug].astro b/frontends/astro/src/pages/faqs/[slug].astro
+index 9c986d7..8c6e126 100644
+--- a/frontends/astro/src/pages/faqs/[slug].astro
++++ b/frontends/astro/src/pages/faqs/[slug].astro
+@@ -17,5 +17,10 @@ const { faq } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>
+ <Layout title={faq.title}>
+   <h1>{faq.title}</h1>
+   <p>{faq.body}</p>
++  <button id="helpful">役に立った</button>
++  <script>
++    const button = document.querySelector<HTMLButtonElement>('#helpful')!
++    button.addEventListener('click', () => button.replaceWith('ありがとうございます'))
++  </script>
+   <a href="/faqs">一覧へ戻る</a>
+ </Layout>

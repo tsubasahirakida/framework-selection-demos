@@ -31,6 +31,15 @@ node scripts/e2e.ts astro 3 faq
 
 `src/content.config.ts` が、ビルドのときに API の応答を形の定義に通します。この差分を当てると、`npm run typecheck` も API を読むので、API を起動してから実行します。
 
+## React を使わず `<script>` で作る（script.patch）
+
+```sh
+git apply chapters/astro/script.patch
+node scripts/e2e.ts astro 3 faq
+```
+
+同じ「役に立った」ボタンを、ページの `<script>` で書いた版です。依存は増えません。
+
 ## アイランドを1つ足す（island.patch）
 
 ```sh
@@ -59,3 +68,20 @@ node chapters/astro/js-size.ts http://127.0.0.1:4321/faqs/password-reset
 ```
 
 `--ignore-lock` は、`astro preview` を前面で動かすために付けています。AI のコーディングエージェントから実行すると、既定では裏で動き続けます。
+
+## 第6章の React + Vite を同じ方法で測る
+
+`react-vite-3-html` のタグの版を一時フォルダに取り出して測ります。端末1の API は起動したままにします。
+
+```sh
+# 端末2: 画面
+dir=$(mktemp -d)
+git archive react-vite-3-html frontends/react-vite | tar -x -C "$dir"
+cd "$dir/frontends/react-vite"
+npm ci
+npm run build   # API から FAQ を取って HTML を作る
+npm run start   # http://127.0.0.1:4173
+
+# 端末3: 測る（リポジトリの一番上で）
+node chapters/astro/js-size.ts http://127.0.0.1:4173/faqs/password-reset
+```
