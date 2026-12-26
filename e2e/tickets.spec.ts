@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
-  apiAs, cell, createTicket, expectNotReloaded, markPage, open, openStaff, row, select, unique,
+  apiAs, cell, createTicket, expectNotReloaded, markPage, open, openStaff, recordErrors, row, select, unique,
 } from './helpers.ts'
 
 test.describe('最初の版: 問い合わせを作る', () => {
@@ -81,12 +81,7 @@ test.describe('最初の版: 一覧と1件', () => {
 
   test('受付日時は日本時間で、開いたときにエラーが出ない', async ({ page }) => {
     const ticket = await createTicket()
-    // ないページや未ログインでブラウザが出す、通信の失敗の表示は数えない
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
-    page.on('console', (message) => {
-      if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text())
-    })
+    const errors = recordErrors(page)
 
     await openStaff(page, '/tickets')
     const time = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: 'numeric', minute: '2-digit' })

@@ -108,8 +108,9 @@ test.describe('変更2: ログイン', () => {
     for (const name of [undefined, 'bob'] as const) {
       const context = await browser.newContext({ baseURL })
       const other = await context.newPage()
-      if (name) await login(other, name)
+      // ログインの直後に受け取るデータも見る
       const bodies = recordBodies(other)
+      if (name) await login(other, name)
       for (const path of paths) {
         // JavaScript が動く前の HTML と、ブラウザが受け取るすべての応答を見る
         expect(await (await context.request.get(path)).text()).not.toContain(ticket.subject)

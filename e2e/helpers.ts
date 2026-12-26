@@ -67,7 +67,7 @@ export function recordBodies(page: Page) {
   }
 }
 
-// 記録したリクエストを、Origin と Sec-Fetch-Site だけ指定して送り直す
+// 記録したリクエストを、送り元（Origin、Referer、Sec-Fetch-Site）だけ変えて送り直す
 export async function replay(request: APIRequestContext, sent: Request, origin: string, site: string) {
   const headers = await sent.allHeaders()
   for (const name of Object.keys(headers)) {
@@ -75,10 +75,20 @@ export async function replay(request: APIRequestContext, sent: Request, origin: 
   }
   await request.fetch(sent.url(), {
     method: sent.method(),
-    headers: { ...headers, origin, 'sec-fetch-site': site },
+    headers: { ...headers, origin, referer: `${origin}/`, 'sec-fetch-site': site },
     data: sent.postDataBuffer() ?? undefined,
     maxRedirects: 0,
   })
+}
+
+// 画面のエラーを集める。ないページや未ログインでブラウザが出す、通信の失敗の表示は数えない
+export function recordErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text())
+  })
+  return errors
 }
 
 // サーバで作った HTML は、JavaScript が動き出す前に操作できてしまうので、通信が落ち着くまで待つ
