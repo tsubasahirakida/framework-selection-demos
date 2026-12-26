@@ -59,13 +59,15 @@ try {
     return (await response.json()) as { id: number }
   }
 
-  const browser = await chromium.launch()
+  // Playwright は back/forward cache を既定で切るので、有効にして起動する
+  const browser = await chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] })
   let leaked = false
   try {
     const routes = {
       logout: '(a) ログアウトのボタン',
       expiredSame: '(b) セッション切れ。同じ問い合わせを開いて /login へ',
       expiredOther: '(c) セッション切れ。別の画面を開いて /login へ',
+      restored: '(d) (b) を FAQ の読み込みから始め、bob のログイン後に「戻る」',
     }
     for (const route of Object.keys(routes) as (keyof typeof routes)[]) {
       // alice だけに見える問い合わせと、二人に見える問い合わせを作る
@@ -98,6 +100,12 @@ try {
       await page.waitForLoadState('networkidle')
       await page.evaluate(() => Object.assign(window, { sameDocument: true }))
       await signIn('alice')
+      if (route === 'restored') {
+        // no-store でないページから読み込むと、この文書は「戻る」で復元の対象になる
+        await page.goto('/faqs')
+        await page.waitForTimeout(2000)
+        await click('link', '対応画面')
+      }
       // alice の件名の画面を開いてから戻り、二人に見える問い合わせで返信を書きかける
       await click('link', secret)
       await heading(secret).waitFor()
@@ -112,7 +120,7 @@ try {
         await click('link', '一覧へ戻る')
         await page.getByRole('link', { name: shared }).filter(visible).waitFor()
         await context.clearCookies()
-        await click('link', route === 'expiredSame' ? shared : secret)
+        await click('link', route === 'expiredOther' ? secret : shared)
       }
       await page.waitForURL(/\/login$/)
       await signIn('bob')
@@ -139,6 +147,17 @@ try {
           `bob の返信欄 ${JSON.stringify(shownValue)} / DOM 全体の入力欄 ${JSON.stringify(values)} / ` +
           `読み込み直し: ${sameDocument ? 'なし' : 'あり'} / bob が最初に開くと /login: ${bounced ? 'はい' : 'いいえ'}`,
       )
+      if (route === 'restored') {
+        // bob の画面を2つ戻ると、alice がいた文書に届く
+        let restored = false
+        for (let i = 0; i < 3; i++) {
+          await page.goBack({ waitUntil: 'commit' })
+          await page.waitForTimeout(2000)
+          restored ||= (await page.content()).includes(secret)
+        }
+        leaked ||= restored
+        console.log(`    「戻る」を3回: alice の件名が DOM に${restored ? 'ある' : 'ない'}`)
+      }
       await context.close()
     }
   } finally {

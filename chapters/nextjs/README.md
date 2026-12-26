@@ -8,7 +8,7 @@
 node chapters/nextjs/account-switch.ts
 ```
 
-API と画面を一時フォルダで起動し、同じタブで alice から bob に替えて、隠れた要素も含めて調べます。
+API と画面を一時フォルダで起動し、同じタブで alice から bob に替えて、隠れた要素も含めて調べます。(d) は back/forward cache を有効にして「戻る」を押します。
 
 ## ログインの確認を layout だけに置くと何が漏れるか
 
