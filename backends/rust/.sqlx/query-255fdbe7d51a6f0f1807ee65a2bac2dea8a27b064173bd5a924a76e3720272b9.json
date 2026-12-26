@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, subject, customer_email, status AS \"status: Status\",\n                  priority AS \"priority: Priority\", created_at\n           FROM tickets WHERE id = ?",
+  "query": "SELECT id, subject, customer_email, status AS \"status: Status\",\n                  priority AS \"priority: Priority\", assignee_id, created_at\n           FROM tickets WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -59,8 +59,19 @@
         }
       },
       {
-        "name": "created_at",
+        "name": "assignee_id",
         "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "assignee_id"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 6,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -79,8 +90,9 @@
       false,
       false,
       false,
+      true,
       false
     ]
   },
-  "hash": "3be6e3b519ccc7a85112c65e612178c11f43189909f65c1652bf94e36c0c8d9a"
+  "hash": "255fdbe7d51a6f0f1807ee65a2bac2dea8a27b064173bd5a924a76e3720272b9"
 }

@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT users.id, users.email\n             FROM sessions JOIN users ON users.id = sessions.user_id\n             WHERE sessions.token_hash = ? AND sessions.expires_at > unixepoch()",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "email",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "6ffb8240bb30a7989b2a507893c246d2a28e30263b506889099496ca802f6bf2"
+}

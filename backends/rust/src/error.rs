@@ -8,6 +8,8 @@ use serde_json::json;
 pub enum ApiError {
     NotFound,
     Invalid(Vec<&'static str>),
+    Unauthorized,
+    Forbidden,
     Internal(sqlx::Error),
 }
 
@@ -19,6 +21,10 @@ impl IntoResponse for ApiError {
                 StatusCode::BAD_REQUEST,
                 json!({ "error": "invalid", "fields": fields }),
             ),
+            ApiError::Unauthorized => {
+                (StatusCode::UNAUTHORIZED, json!({ "error": "unauthorized" }))
+            }
+            ApiError::Forbidden => (StatusCode::FORBIDDEN, json!({ "error": "forbidden" })),
             ApiError::Internal(error) => {
                 eprintln!("{error}");
                 (

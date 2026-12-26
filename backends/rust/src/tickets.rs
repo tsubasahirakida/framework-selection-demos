@@ -5,6 +5,7 @@ use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
+use crate::auth::Staff;
 use crate::error::ApiError;
 use crate::input::{Field, Input, invalid_fields, is_email, optional, text};
 
@@ -43,7 +44,15 @@ pub struct Ticket {
     customer_email: String,
     status: Status,
     priority: Priority,
+    assignee_id: Option<i64>,
     created_at: String,
+}
+
+impl Ticket {
+    /// 見えるのは、自分の担当と未担当だけ
+    fn visible_to(&self, staff: &Staff) -> bool {
+        self.assignee_id.is_none_or(|id| id == staff.id)
+    }
 }
 
 #[derive(Serialize)]
@@ -89,24 +98,31 @@ pub struct Reply {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Patch {
     #[serde(default)]
     status: Field<Status>,
     #[serde(default)]
     priority: Field<Priority>,
+    // null は「担当を外す」。送られていないのとは区別する
+    #[serde(default)]
+    assignee_id: Field<Option<i64>>,
 }
 
-/// パスの id の問い合わせを返す。ないときは 404
-async fn require_ticket(db: &SqlitePool, id: &str) -> Result<Ticket, ApiError> {
+/// パスの id の問い合わせを返す。ない、または見えないときは 404
+async fn require_ticket(db: &SqlitePool, staff: &Staff, id: &str) -> Result<Ticket, ApiError> {
     let id: i64 = id.parse().map_err(|_| ApiError::NotFound)?;
-    find_ticket(db, id).await?.ok_or(ApiError::NotFound)
+    find_ticket(db, id)
+        .await?
+        .filter(|ticket| ticket.visible_to(staff))
+        .ok_or(ApiError::NotFound)
 }
 
 async fn find_ticket(db: &SqlitePool, id: i64) -> Result<Option<Ticket>, sqlx::Error> {
     sqlx::query_as!(
         Ticket,
         r#"SELECT id, subject, customer_email, status AS "status: Status",
-                  priority AS "priority: Priority", created_at
+                  priority AS "priority: Priority", assignee_id, created_at
            FROM tickets WHERE id = ?"#,
         id
     )
@@ -116,6 +132,7 @@ async fn find_ticket(db: &SqlitePool, id: i64) -> Result<Option<Ticket>, sqlx::E
 
 pub async fn list(
     State(db): State<SqlitePool>,
+    staff: Staff,
     query: Result<Query<ListQuery>, QueryRejection>,
 ) -> Result<Json<Vec<Ticket>>, ApiError> {
     let Query(query) = query?;
@@ -128,10 +145,12 @@ pub async fn list(
     let tickets = sqlx::query_as!(
         Ticket,
         r#"SELECT id, subject, customer_email, status AS "status: Status",
-                  priority AS "priority: Priority", created_at
+                  priority AS "priority: Priority", assignee_id, created_at
            FROM tickets
-           WHERE (?1 IS NULL OR status = ?1) AND (?2 IS NULL OR priority = ?2)
+           WHERE (assignee_id IS NULL OR assignee_id = ?1)
+             AND (?2 IS NULL OR status = ?2) AND (?3 IS NULL OR priority = ?3)
            ORDER BY created_at DESC, id DESC"#,
+        staff.id,
         status,
         priority
     )
@@ -142,9 +161,10 @@ pub async fn list(
 
 pub async fn show(
     State(db): State<SqlitePool>,
+    staff: Staff,
     Path(id): Path<String>,
 ) -> Result<Json<TicketDetail>, ApiError> {
-    let ticket = require_ticket(&db, &id).await?;
+    let ticket = require_ticket(&db, &staff, &id).await?;
     let messages = sqlx::query_as!(
         Message,
         r#"SELECT id, ticket_id, author AS "author: Author", body, created_at
@@ -198,10 +218,11 @@ pub async fn create(
 
 pub async fn reply(
     State(db): State<SqlitePool>,
+    staff: Staff,
     Path(id): Path<String>,
     Input(input): Input<Reply>,
 ) -> Result<(StatusCode, Json<Message>), ApiError> {
-    let ticket = require_ticket(&db, &id).await?;
+    let ticket = require_ticket(&db, &staff, &id).await?;
     let body = text(input.body, 10_000).ok_or(ApiError::Invalid(vec!["body"]))?;
 
     let mut tx = db.begin().await?;
@@ -234,15 +255,25 @@ pub async fn reply(
 
 pub async fn update(
     State(db): State<SqlitePool>,
+    staff: Staff,
     Path(id): Path<String>,
     Input(patch): Input<Patch>,
 ) -> Result<Json<Ticket>, ApiError> {
-    let ticket = require_ticket(&db, &id).await?;
+    let ticket = require_ticket(&db, &staff, &id).await?;
     let mut errors = Vec::new();
     let status = optional(patch.status, "status", &mut errors);
     let priority = optional(patch.priority, "priority", &mut errors);
-    if errors.is_empty() && status.is_none() && priority.is_none() {
-        errors = vec!["status", "priority"];
+    let assignee_id = optional(patch.assignee_id, "assigneeId", &mut errors);
+    if errors.is_empty() && status.is_none() && priority.is_none() && assignee_id.is_none() {
+        errors = vec!["status", "priority", "assigneeId"];
+    }
+    if let Some(Some(user_id)) = assignee_id {
+        let user = sqlx::query!("SELECT id FROM users WHERE id = ?", user_id)
+            .fetch_optional(&db)
+            .await?;
+        if user.is_none() {
+            errors.push("assigneeId");
+        }
     }
     if !errors.is_empty() {
         return Err(ApiError::Invalid(errors));
@@ -256,6 +287,15 @@ pub async fn update(
     )
     .execute(&db)
     .await?;
+    if let Some(assignee_id) = assignee_id {
+        sqlx::query!(
+            "UPDATE tickets SET assignee_id = ? WHERE id = ?",
+            assignee_id,
+            ticket.id
+        )
+        .execute(&db)
+        .await?;
+    }
     Ok(Json(
         find_ticket(&db, ticket.id)
             .await?

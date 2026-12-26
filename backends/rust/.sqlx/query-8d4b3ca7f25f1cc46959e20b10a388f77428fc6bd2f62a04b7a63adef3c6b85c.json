@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, subject, customer_email, status AS \"status: Status\",\n                  priority AS \"priority: Priority\", created_at\n           FROM tickets\n           WHERE (?1 IS NULL OR status = ?1) AND (?2 IS NULL OR priority = ?2)\n           ORDER BY created_at DESC, id DESC",
+  "query": "SELECT id, subject, customer_email, status AS \"status: Status\",\n                  priority AS \"priority: Priority\", assignee_id, created_at\n           FROM tickets\n           WHERE (assignee_id IS NULL OR assignee_id = ?1)\n             AND (?2 IS NULL OR status = ?2) AND (?3 IS NULL OR priority = ?3)\n           ORDER BY created_at DESC, id DESC",
   "describe": {
     "columns": [
       {
@@ -59,8 +59,19 @@
         }
       },
       {
-        "name": "created_at",
+        "name": "assignee_id",
         "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "assignee_id"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 6,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -71,7 +82,7 @@
       }
     ],
     "parameters": {
-      "Right": 2
+      "Right": 3
     },
     "nullable": [
       false,
@@ -79,8 +90,9 @@
       false,
       false,
       false,
+      true,
       false
     ]
   },
-  "hash": "806c75cd343a4a52346835249a641a9ac80e2f17f27835f558edc08c8f7c1c4f"
+  "hash": "8d4b3ca7f25f1cc46959e20b10a388f77428fc6bd2f62a04b7a63adef3c6b85c"
 }
