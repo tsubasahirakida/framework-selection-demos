@@ -1,0 +1,7 @@
+{
+  "directory": "backends/hono",
+  "manifest": "package.json",
+  "install": "npm ci",
+  "typecheck": "npm run build",
+  "start": "npm run build && npm start"
+}
