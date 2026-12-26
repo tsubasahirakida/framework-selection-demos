@@ -1,12 +1,9 @@
 class TicketMailer < ApplicationMailer
-  # Subject can be set in your I18n file at config/locales/en.yml
-  # with the following lookup:
-  #
-  #   en.ticket_mailer.reply.subject
-  #
-  def reply
-    @greeting = "Hi"
+  self.delivery_job = TicketMailDeliveryJob
 
-    mail to: "to@example.org"
+  def reply(message)
+    @message = message
+
+    mail to: message.ticket.customer_email, subject: "Re: #{message.ticket.subject}"
   end
 end

@@ -22,11 +22,13 @@ class Ticket < ApplicationRecord
   after_create { messages.create!(author: "customer", body: body) }
 
   def reply!(body)
-    transaction do
-      message = messages.create!(author: "staff", body: body)
+    message = transaction do
       answered!
-      message
+      messages.create!(author: "staff", body: body)
     end
+    # ジョブは別の SQLite ファイルに入るので、返信を保存し終えてから積む
+    TicketMailer.reply(message).deliver_later
+    message
   end
 
   private def assignee_must_exist

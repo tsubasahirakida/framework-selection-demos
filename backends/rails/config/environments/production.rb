@@ -58,6 +58,12 @@ Rails.application.configure do
   config.action_mailer.default_url_options = { host: "example.com" }
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
+  config.action_mailer.smtp_settings = {
+    address: ENV.fetch("SMTP_HOST", "127.0.0.1"),
+    port: Integer(ENV.fetch("SMTP_PORT", 2525)),
+    enable_starttls_auto: false # 試験用の SMTP サーバは TLS なし。本番では外す
+  }
+
   # config.action_mailer.smtp_settings = {
   #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
   #   password: Rails.application.credentials.dig(:smtp, :password),
