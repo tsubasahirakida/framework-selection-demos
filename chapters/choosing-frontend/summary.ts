@@ -43,16 +43,23 @@ const results = await Promise.all(
 const row = (cells: string[]) => `| ${cells.join(' | ')} |`
 const header = (cells: string[]) => [row(cells), row(cells.map(() => '---'))].join('\n')
 const columns = ['最初の版', '変更1 優先度', '変更2 ログイン', '変更3 HTML']
-// Astro は最初の版しかない（変更3は最初の版で満たし、変更1、2は対象外）
-const cells = (values: string[]) => columns.map((_, index) => values[index] ?? '－')
+const generated = (stages: { generatedLines: number }[]) => String(stages.reduce((total, stage) => total + stage.generatedLines, 0))
+
+// Astro は FAQ だけの実装なので、ほかの3つと同じ表に並べない
+const full = results.slice(0, 3)
+const astro = results[3].stages
 
 console.log('ファイル（新規 / 変更 / 削除）\n')
 console.log(header(['実装', ...columns]))
-for (const { label, stages } of results) console.log(row([label, ...cells(stages.map((stage) => stage.files))]))
+for (const { label, stages } of full) console.log(row([label, ...stages.map((stage) => stage.files)]))
 
 console.log('\n行（追加 / 削除）。右端はコマンドが生成した行の合計\n')
 console.log(header(['実装', ...columns, '生成物の行']))
-for (const { label, stages } of results) {
-  const generated = stages.reduce((total, stage) => total + stage.generatedLines, 0)
-  console.log(row([label, ...cells(stages.map((stage) => stage.lines)), String(generated)]))
-}
+for (const { label, stages } of full) console.log(row([label, ...stages.map((stage) => stage.lines), generated(stages)]))
+
+// 変更3は最初の版で満たしたのでタグがない。変更1、2は作っていない
+if (astro.length !== 1) throw new Error(`astro: 最初の版だけのはずが ${astro.length} 段階`)
+console.log('\nAstro（FAQ の2画面だけ）\n')
+console.log(header(['', '最初の版', '変更3 HTML', '生成物の行']))
+console.log(row(['ファイル（新規 / 変更 / 削除）', astro[0].files, '差分なし', '－']))
+console.log(row(['行（追加 / 削除）', astro[0].lines, '差分なし', generated(astro)]))
