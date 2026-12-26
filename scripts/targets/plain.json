@@ -1,0 +1,7 @@
+{
+  "directory": "backends/plain",
+  "manifest": "package.json",
+  "install": "npm ci",
+  "typecheck": "npm run typecheck",
+  "start": "node src/main.ts"
+}
