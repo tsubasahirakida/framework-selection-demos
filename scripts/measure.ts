@@ -16,7 +16,9 @@ const generated = /(^|\/)(package-lock\.json|go\.sum|Cargo\.lock|Gemfile\.lock|u
 
 function dependencies(ref: string) {
   try {
-    const json = JSON.parse(git('show', `${ref}:${directory}/package.json`)) as Record<string, Record<string, string>>
+    // 最初の版より前には package.json がないので、git のエラーは表示しない
+    const text = execFileSync('git', ['show', `${ref}:${directory}/package.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    const json = JSON.parse(text) as Record<string, Record<string, string>>
     return { runtime: Object.keys(json.dependencies ?? {}), dev: Object.keys(json.devDependencies ?? {}) }
   } catch {
     return { runtime: [], dev: [] }
