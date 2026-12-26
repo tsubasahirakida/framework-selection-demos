@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -7,6 +8,7 @@ from sqlmodel import Session
 
 from app.db import engine
 from app.errors import register_error_handlers
+from app.mail import run_worker
 from app.routers import auth, faqs, tickets
 from app.security import is_cross_origin, seed_staff
 
@@ -15,7 +17,9 @@ from app.security import is_cross_origin, seed_staff
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     with Session(engine) as session:
         seed_staff(session)
+    worker = asyncio.create_task(run_worker())
     yield
+    worker.cancel()
 
 
 app = FastAPI(lifespan=lifespan)

@@ -1,4 +1,5 @@
 # テーブル（SQLModel）と、API の入出力（Pydantic）の型
+import time
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated
@@ -67,6 +68,22 @@ class Message(SQLModel, table=True):
     author: Author
     body: str
     created_at: str = Field(default_factory=now)
+
+
+class MailStatus(StrEnum):
+    pending = "pending"
+    sent = "sent"
+    failed = "failed"
+
+
+class MailJob(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    recipient: str
+    subject: str
+    body: str
+    status: MailStatus = MailStatus.pending
+    attempts: int = 0
+    next_attempt_at: float = Field(default_factory=time.time)
 
 
 # JSON のキーを camelCase にするのは約束のため

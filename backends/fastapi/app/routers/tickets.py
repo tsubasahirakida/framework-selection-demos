@@ -8,6 +8,7 @@ from app.dependencies import CurrentUser, TicketDep
 from app.errors import Invalid
 from app.models import (
     Author,
+    MailJob,
     Message,
     MessageOut,
     NewReply,
@@ -63,6 +64,8 @@ def reply(ticket: TicketDep, new: NewReply, session: SessionDep) -> Message:
     message = Message(author=Author.staff, body=new.body)
     ticket.messages.append(message)
     ticket.status = Status.answered
+    # 返信と同じトランザクションで積むので、片方だけが残ることはない
+    session.add(MailJob(recipient=ticket.customer_email, subject=f"Re: {ticket.subject}", body=new.body))
     session.commit()
     return message
 
