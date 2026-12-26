@@ -1,4 +1,4 @@
-import { asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import { db } from './index.js'
 import { messages, tickets } from './schema.js'
 
@@ -6,11 +6,17 @@ export type Ticket = typeof tickets.$inferSelect
 
 export const findTicket = (id: number) => db.select().from(tickets).where(eq(tickets.id, id)).get()
 
-export const listTickets = (filter: { status?: Ticket['status'] }) =>
+export const listTickets = (filter: { status?: Ticket['status']; priority?: Ticket['priority'] }) =>
   db
     .select()
     .from(tickets)
-    .where(filter.status ? eq(tickets.status, filter.status) : undefined)
+    // and() は undefined の条件を飛ばす
+    .where(
+      and(
+        filter.status ? eq(tickets.status, filter.status) : undefined,
+        filter.priority ? eq(tickets.priority, filter.priority) : undefined,
+      ),
+    )
     .orderBy(desc(tickets.createdAt), desc(tickets.id))
     .all()
 

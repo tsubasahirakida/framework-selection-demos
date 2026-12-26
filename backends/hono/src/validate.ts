@@ -1,7 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import type { ValidationTargets } from 'hono'
 import * as z from 'zod'
-import { statuses } from './db/schema.js'
+import { priorities, statuses } from './db/schema.js'
 
 // 検証に失敗したときの応答を、約束の形にそろえる
 export const validate = <Target extends keyof ValidationTargets, Schema extends z.ZodType>(target: Target, schema: Schema) =>
@@ -21,8 +21,14 @@ export const newTicket = z.object({
 
 export const reply = z.object({ body: text(10_000) })
 
-export const listQuery = z.object({ status: z.enum(statuses).optional() })
+export const listQuery = z.object({
+  status: z.enum(statuses).optional(),
+  priority: z.enum(priorities).optional(),
+})
 
 export const ticketPatch = z
-  .object({ status: z.enum(statuses).optional() })
-  .refine((patch) => patch.status !== undefined, { path: ['status'] })
+  .object({
+    status: z.enum(statuses).optional(),
+    priority: z.enum(priorities).optional(),
+  })
+  .refine((patch) => Object.values(patch).some((value) => value !== undefined), { path: ['status'] })
