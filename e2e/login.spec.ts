@@ -14,15 +14,13 @@ test.describe('変更2: ログイン', () => {
 
   test('ログインしていないときに受け取る応答に、件名がない', async ({ page, request }) => {
     const ticket = await createTicket()
-    const received: Promise<string>[] = []
-    page.on('response', (response) => received.push(response.text().catch(() => '')))
+    const bodies = await recordBodies(page)
     for (const path of ['/tickets', `/tickets/${ticket.id}`]) {
       // リダイレクトを追わない応答と、ブラウザが受け取るすべての応答を見る
       expect(await (await request.get(path, { maxRedirects: 0 })).text()).not.toContain(ticket.subject)
       await open(page, path)
     }
-    expect(received.length).toBeGreaterThan(0)
-    for (const body of await Promise.all(received)) expect(body).not.toContain(ticket.subject)
+    for (const body of await bodies()) expect(body).not.toContain(ticket.subject)
   })
 
   test('パスワードが違うと role=alert。合えば一覧へ', async ({ page }) => {
@@ -109,7 +107,7 @@ test.describe('変更2: ログイン', () => {
       const context = await browser.newContext({ baseURL })
       const other = await context.newPage()
       // ログインの直後に受け取るデータも見る
-      const bodies = recordBodies(other)
+      const bodies = await recordBodies(other)
       if (name) await login(other, name)
       for (const path of paths) {
         // JavaScript が動く前の HTML と、ブラウザが受け取るすべての応答を見る

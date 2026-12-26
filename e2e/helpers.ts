@@ -58,7 +58,9 @@ export async function apiFaq(slug: string) {
 }
 
 // このあとブラウザが受け取る応答の本文を集める
-export function recordBodies(page: Page) {
+// どの応答もサーバから受け取らせるため、ブラウザの HTTP キャッシュを使わせない（route を置くと使われなくなる）
+export async function recordBodies(page: Page) {
+  await page.route('**/*', (route) => route.continue())
   const received: Promise<string>[] = []
   page.on('response', (response) => received.push(response.text().catch(() => '')))
   return async () => {
@@ -91,10 +93,11 @@ export function recordErrors(page: Page) {
   return errors
 }
 
-// サーバで作った HTML は、JavaScript が動き出す前に操作できてしまうので、通信が落ち着くまで待つ
+// サーバで作った HTML は、JavaScript が動き出す前に操作できてしまうので、通信が落ち着くまで待つ。
+// 裏で先読みを続ける実装では落ち着かないので、2秒で打ち切る
 export async function open(page: Page, path: string) {
   const response = await page.goto(path)
-  await page.waitForLoadState('networkidle')
+  await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => {})
   return response
 }
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { apiFaq } from './helpers.ts'
 
 test.describe('変更3: JavaScript なしで読める', () => {
@@ -24,6 +25,7 @@ test.describe('変更3: JavaScript なしで読める', () => {
   })
 
   test('ない slug は HTTP の 404', async ({ request }) => {
-    expect((await request.get('/faqs/no-such-faq')).status()).toBe(404)
+    // 2回目からだけ 404 になる実装を見逃さないよう、まだ誰も開いていない slug を使う
+    expect((await request.get(`/faqs/no-such-${randomUUID()}`)).status()).toBe(404)
   })
 })
