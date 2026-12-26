@@ -33,6 +33,16 @@ var migrations = []string{
 	`
 	ALTER TABLE tickets ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high'));
 	`,
+	// 変更2：担当者、セッション、担当
+	`
+	CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL);
+	CREATE TABLE sessions (
+		token_hash TEXT PRIMARY KEY,
+		user_id INTEGER NOT NULL REFERENCES users (id),
+		expires_at INTEGER NOT NULL
+	);
+	ALTER TABLE tickets ADD COLUMN assignee_id INTEGER REFERENCES users (id);
+	`,
 }
 
 func openDatabase(path string) (*sql.DB, error) {

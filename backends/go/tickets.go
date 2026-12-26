@@ -21,6 +21,7 @@ type Ticket struct {
 	CustomerEmail string   `json:"customerEmail"`
 	Status        Status   `json:"status"`
 	Priority      Priority `json:"priority"`
+	AssigneeID    *int64   `json:"assigneeId"` // nil は JSON の null（未担当）
 	CreatedAt     string   `json:"createdAt"`
 }
 
@@ -38,12 +39,12 @@ type ticketFilter struct {
 	Priority Priority
 }
 
-const ticketColumns = "id, subject, customer_email, status, priority, created_at"
+const ticketColumns = "id, subject, customer_email, status, priority, assignee_id, created_at"
 
 // Scan は、ticketColumns の順に詰め替える
 func scanTicket(row interface{ Scan(...any) error }) (Ticket, error) {
 	var t Ticket
-	err := row.Scan(&t.ID, &t.Subject, &t.CustomerEmail, &t.Status, &t.Priority, &t.CreatedAt)
+	err := row.Scan(&t.ID, &t.Subject, &t.CustomerEmail, &t.Status, &t.Priority, &t.AssigneeID, &t.CreatedAt)
 	return t, err
 }
 
@@ -55,11 +56,16 @@ func findTicket(db *sql.DB, id int64) (Ticket, error) {
 	return ticket, err
 }
 
-func listTickets(db *sql.DB, filter ticketFilter) ([]Ticket, error) {
+// 見えるのは、自分の担当と未担当だけ
+func (t Ticket) visibleTo(userID int64) bool { return t.AssigneeID == nil || *t.AssigneeID == userID }
+
+func listTickets(db *sql.DB, userID int64, filter ticketFilter) ([]Ticket, error) {
 	rows, err := db.Query(
 		"SELECT "+ticketColumns+` FROM tickets
-		 WHERE (:status = '' OR status = :status) AND (:priority = '' OR priority = :priority)
+		 WHERE (assignee_id IS NULL OR assignee_id = :user)
+		   AND (:status = '' OR status = :status) AND (:priority = '' OR priority = :priority)
 		 ORDER BY created_at DESC, id DESC`,
+		sql.Named("user", userID),
 		sql.Named("status", filter.Status),
 		sql.Named("priority", filter.Priority),
 	)
@@ -155,6 +161,12 @@ func updateTicket(db *sql.DB, id int64, patch ticketPatch) (Ticket, error) {
 	)
 	if err != nil {
 		return Ticket{}, err
+	}
+	// assigneeId は null（担当を外す）も指定できるので、coalesce を使わない
+	if patch.AssigneeID != nil {
+		if _, err := db.Exec("UPDATE tickets SET assignee_id = ? WHERE id = ?", patch.assignee, id); err != nil {
+			return Ticket{}, err
+		}
 	}
 	return findTicket(db, id)
 }

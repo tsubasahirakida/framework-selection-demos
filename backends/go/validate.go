@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/mail"
 	"strings"
 	"unicode/utf8"
@@ -20,6 +21,14 @@ type replyInput struct {
 type ticketPatch struct {
 	Status   *Status   `json:"status"`
 	Priority *Priority `json:"priority"`
+	// null（担当を外す）と、送られていないことを区別するため、生の JSON で受ける
+	AssigneeID json.RawMessage `json:"assigneeId"`
+	assignee   *int64
+}
+
+type loginInput struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 
 // 前後の空白を除いた値が、空でなく上限以内なら true
@@ -62,14 +71,32 @@ func (in *replyInput) validate() error {
 }
 
 func (p *ticketPatch) validate() error {
-	if p.Status == nil && p.Priority == nil {
-		return invalid("status", "priority")
+	if p.Status == nil && p.Priority == nil && p.AssigneeID == nil {
+		return invalid("status", "priority", "assigneeId")
+	}
+	if p.AssigneeID != nil && json.Unmarshal(p.AssigneeID, &p.assignee) != nil {
+		return invalid("assigneeId")
 	}
 	if p.Status != nil && !p.Status.valid() {
 		return invalid("status")
 	}
 	if p.Priority != nil && !p.Priority.valid() {
 		return invalid("priority")
+	}
+	return nil
+}
+
+// パスワードは、前後の空白も値の一部なので削らない
+func (in *loginInput) validate() error {
+	var fields []string
+	if !text(&in.Email, 254) {
+		fields = append(fields, "email")
+	}
+	if in.Password == "" {
+		fields = append(fields, "password")
+	}
+	if fields != nil {
+		return invalid(fields...)
 	}
 	return nil
 }

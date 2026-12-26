@@ -15,6 +15,9 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
+	if err := seedStaff(db); err != nil {
+		log.Fatal(err)
+	}
 
 	// 既定のサーバは読み書きの時間に上限がないので、指定する
 	server := &http.Server{

@@ -17,7 +17,11 @@ type apiError struct {
 
 func (e *apiError) Error() string { return e.Code }
 
-var errNotFound = &apiError{status: http.StatusNotFound, Code: "not_found"}
+var (
+	errNotFound     = &apiError{status: http.StatusNotFound, Code: "not_found"}
+	errUnauthorized = &apiError{status: http.StatusUnauthorized, Code: "unauthorized"}
+	errForbidden    = &apiError{status: http.StatusForbidden, Code: "forbidden"}
+)
 
 func invalid(fields ...string) *apiError {
 	if fields == nil {
