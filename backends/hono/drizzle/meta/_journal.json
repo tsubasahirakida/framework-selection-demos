@@ -15,20 +15,6 @@
       "when": 1798314430655,
       "tag": "0001_priority",
       "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1798314467210,
-      "tag": "0002_login",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1798314509837,
-      "tag": "0003_mail",
-      "breakpoints": true
     }
   ]
 }

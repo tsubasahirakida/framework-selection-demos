@@ -19,11 +19,6 @@ export const newTicket = z.object({
   body: text(10_000),
 })
 
-export const login = z.object({
-  email: text(254),
-  password: z.string().min(1),
-})
-
 export const reply = z.object({ body: text(10_000) })
 
 export const listQuery = z.object({
@@ -35,6 +30,5 @@ export const ticketPatch = z
   .object({
     status: z.enum(statuses).optional(),
     priority: z.enum(priorities).optional(),
-    assigneeId: z.number().int().nullable().optional(),
   })
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), { path: ['status'] })
