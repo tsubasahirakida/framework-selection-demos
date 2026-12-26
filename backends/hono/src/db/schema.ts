@@ -42,3 +42,14 @@ export const messages = sqliteTable('messages', {
   body: text('body').notNull(),
   createdAt: createdAt(),
 })
+
+// 送るメール。送れたかどうかと、次に試す時刻を持つ
+export const mailJobs = sqliteTable('mail_jobs', {
+  id: integer('id').primaryKey(),
+  recipient: text('recipient').notNull(),
+  subject: text('subject').notNull(),
+  body: text('body').notNull(),
+  status: text('status', { enum: ['pending', 'sent', 'failed'] }).notNull().default('pending'),
+  attempts: integer('attempts').notNull().default(0),
+  nextAttemptAt: integer('next_attempt_at').notNull().$defaultFn(() => Date.now()),
+})

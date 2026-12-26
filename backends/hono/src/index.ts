@@ -1,5 +1,8 @@
 import { serve } from '@hono/node-server'
 import app from './app.js'
+import { startMailer } from './mail.js'
+
+startMailer()
 
 serve({
   fetch: app.fetch,
