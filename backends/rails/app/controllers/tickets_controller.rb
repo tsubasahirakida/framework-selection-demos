@@ -1,6 +1,8 @@
 class TicketsController < ApplicationController
+  allow_unauthenticated_access only: :create
+
   def index
-    tickets = Ticket.order(created_at: :desc, id: :desc)
+    tickets = Ticket.visible_to(Current.user).order(created_at: :desc, id: :desc)
     if params.key?(:status)
       return render_invalid([ :status ]) unless Ticket.statuses.key?(params[:status])
 
@@ -15,7 +17,7 @@ class TicketsController < ApplicationController
   end
 
   def show
-    ticket = Ticket.find(params[:id])
+    ticket = Ticket.visible_to(Current.user).find(params[:id])
     render json: ticket.as_json.merge(messages: ticket.messages.as_json)
   end
 
@@ -24,9 +26,9 @@ class TicketsController < ApplicationController
   end
 
   def update
-    ticket = Ticket.find(params[:id])
-    attributes = params.permit(:status, :priority)
-    return render_invalid([ :status, :priority ]) if attributes.empty?
+    ticket = Ticket.visible_to(Current.user).find(params[:id])
+    attributes = params.permit(:status, :priority, :assignee_id)
+    return render_invalid([ :status, :priority, :assignee_id ]) if attributes.empty?
 
     ticket.update!(attributes)
     render json: ticket

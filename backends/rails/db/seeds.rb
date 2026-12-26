@@ -8,3 +8,7 @@
 ].each do |slug, title, body|
   Faq.create_with(title: title, body: body).find_or_create_by!(slug: slug)
 end
+
+%w[alice bob].each do |name|
+  User.create_with(password: "#{name}-password").find_or_create_by!(email_address: "#{name}@example.com")
+end

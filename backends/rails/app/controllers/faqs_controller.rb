@@ -1,4 +1,6 @@
 class FaqsController < ApplicationController
+  allow_unauthenticated_access
+
   def index
     render json: Faq.order(:slug).as_json(only: %i[slug title])
   end

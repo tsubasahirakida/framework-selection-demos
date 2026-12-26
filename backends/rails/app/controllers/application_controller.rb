@@ -1,4 +1,8 @@
 class ApplicationController < ActionController::API
+  # API モードで外れている Cookie を戻す
+  include ActionController::Cookies
+  # 別オリジンの確認は、ログインの確認より先に行う
+  include SameOrigin
   include Authentication
   # ここから下は、API の約束（camelCase のキーとエラーの形）に合わせるためのコード
   before_action :underscore_keys
