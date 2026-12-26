@@ -1,4 +1,4 @@
-import { data } from 'react-router'
+import { data, redirect } from 'react-router'
 
 // API の型は手で書く。API の実装とはつながっていない
 export type Faq = { slug: string; title: string; body: string }
@@ -10,9 +10,11 @@ export type Ticket = {
   customerEmail: string
   status: Status
   priority: Priority
+  assigneeId: number | null
   createdAt: string
 }
 export type Message = { id: number; ticketId: number; author: 'customer' | 'staff'; body: string; createdAt: string }
+export type User = { id: number; email: string }
 export type TicketDetail = Ticket & { messages: Message[] }
 
 export const statusLabels: Record<Status, string> = { open: '未対応', answered: '回答済み', closed: '完了' }
@@ -25,7 +27,11 @@ export async function send(method: string, path: string, body?: unknown) {
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!response.ok && response.status !== 400) throw data(null, { status: response.status })
+  // セッションがないときは、どの loader と action からでも /login へ移る
+  if (response.status === 401 && path !== '/login') throw redirect('/login')
+  if (!response.ok && response.status !== 400 && response.status !== 401) {
+    throw data(null, { status: response.status })
+  }
   return response
 }
 

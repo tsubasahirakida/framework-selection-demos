@@ -1,5 +1,5 @@
-import { Link, useLoaderData, useSearchParams, type LoaderFunctionArgs } from 'react-router'
-import { get, priorityLabels, statusLabels, type Ticket } from '../api.ts'
+import { Link, useLoaderData, useRouteLoaderData, useSearchParams, type LoaderFunctionArgs } from 'react-router'
+import { get, priorityLabels, statusLabels, type Ticket, type User } from '../api.ts'
 
 export function ticketsLoader({ request }: LoaderFunctionArgs) {
   // URL の絞り込みを、そのまま API に渡す
@@ -37,6 +37,7 @@ function Filter({ label, options, value, onChange }: FilterProps) {
 
 export function Tickets() {
   const tickets = useLoaderData<typeof ticketsLoader>()
+  const me = useRouteLoaderData('staff') as User
   const [searchParams, setSearchParams] = useSearchParams()
 
   const setFilter = (name: string, value: string) => {
@@ -63,6 +64,7 @@ export function Tickets() {
             <th>件名</th>
             <th>状態</th>
             <th>優先度</th>
+            <th>担当</th>
             <th>受付日時</th>
           </tr>
         </thead>
@@ -74,6 +76,7 @@ export function Tickets() {
               </td>
               <td>{statusLabels[ticket.status]}</td>
               <td>{priorityLabels[ticket.priority]}</td>
+              <td>{ticket.assigneeId === me.id ? '自分' : '未担当'}</td>
               <td>{new Date(ticket.createdAt).toLocaleString('ja-JP')}</td>
             </tr>
           ))}

@@ -5,10 +5,11 @@ import {
   useFetcher,
   useLoaderData,
   useNavigation,
+  useRouteLoaderData,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from 'react-router'
-import { get, invalidFields, priorityLabels, send, statusLabels, type TicketDetail } from '../api.ts'
+import { get, invalidFields, priorityLabels, send, statusLabels, type TicketDetail, type User } from '../api.ts'
 
 const ticketPath = (id: string) => `/tickets/${encodeURIComponent(id)}`
 
@@ -19,16 +20,25 @@ export async function ticketAction({ request, params }: ActionFunctionArgs) {
   const form = await request.formData()
   const path = ticketPath(params.id!)
   const intent = form.get('intent')
+  // PATCH で送る中身。担当を外すときは null
+  const patches: Record<string, object> = {
+    close: { status: 'closed' },
+    priority: { priority: form.get('priority') },
+    assign: { assigneeId: Number(form.get('userId')) },
+    unassign: { assigneeId: null },
+  }
   const response =
     intent === 'reply'
       ? await send('POST', `${path}/messages`, { body: form.get('body') })
-      : await send('PATCH', path, intent === 'close' ? { status: 'closed' } : { priority: form.get('priority') })
+      : await send('PATCH', path, patches[String(intent)])
   return { fields: await invalidFields(response) }
 }
 
 export function TicketPage() {
   const ticket = useLoaderData<typeof ticketLoader>()
   const result = useActionData<typeof ticketAction>()
+  const me = useRouteLoaderData('staff') as User
+  const mine = ticket.assigneeId === me.id
   const busy = useNavigation().state !== 'idle'
   // 選んだらすぐ保存する。送っている間は、選んだ値を表示する
   const fetcher = useFetcher()
@@ -39,6 +49,13 @@ export function TicketPage() {
       <h1>{ticket.subject}</h1>
       <p>{ticket.customerEmail}</p>
       <p data-testid="ticket-status">{statusLabels[ticket.status]}</p>
+      <p data-testid="ticket-assignee">{mine ? '自分' : '未担当'}</p>
+      <Form method="post">
+        <input type="hidden" name="userId" value={me.id} />
+        <button name="intent" value={mine ? 'unassign' : 'assign'} disabled={busy}>
+          {mine ? '担当を外す' : '自分が担当する'}
+        </button>
+      </Form>
       <label>
         優先度{' '}
         <select
