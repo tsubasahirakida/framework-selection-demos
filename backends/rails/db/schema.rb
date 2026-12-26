@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_201902) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_202000) do
   create_table "faqs", force: :cascade do |t|
     t.string "slug", null: false
     t.string "title", null: false
@@ -29,6 +29,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_201902) do
     t.index ["ticket_id"], name: "index_messages_on_ticket_id"
   end
 
+  create_table "sessions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
   create_table "tickets", force: :cascade do |t|
     t.string "subject", null: false
     t.string "customer_email", null: false
@@ -36,7 +45,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_201902) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "priority", default: "normal", null: false
+    t.integer "assignee_id"
+    t.index ["assignee_id"], name: "index_tickets_on_assignee_id"
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.string "email_address", null: false
+    t.string "password_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
   add_foreign_key "messages", "tickets"
+  add_foreign_key "sessions", "users"
+  add_foreign_key "tickets", "users", column: "assignee_id"
 end

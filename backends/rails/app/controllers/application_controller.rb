@@ -1,4 +1,5 @@
 class ApplicationController < ActionController::API
+  include Authentication
   # ここから下は、API の約束（camelCase のキーとエラーの形）に合わせるためのコード
   before_action :underscore_keys
 
