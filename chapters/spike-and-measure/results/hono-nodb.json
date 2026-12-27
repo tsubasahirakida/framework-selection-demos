@@ -1,0 +1,59 @@
+{
+  "name": "hono",
+  "condition": "nodb",
+  "measuredAt": "2026-12-27T00:38:45.840Z",
+  "node": "v26.15.1",
+  "connections": 10,
+  "warmupSeconds": 5,
+  "seconds": 10,
+  "loadAverage": {
+    "before": 5.58,
+    "after": 5.86
+  },
+  "perSecond": {
+    "median": 36694.1,
+    "min": 33538.9,
+    "max": 36785
+  },
+  "p50": {
+    "median": 0.228625,
+    "min": 0.228041,
+    "max": 0.23125
+  },
+  "p99": {
+    "median": 1.174,
+    "min": 0.942375,
+    "max": 1.24425
+  },
+  "generatorCpu": {
+    "median": 58.70258,
+    "min": 56.134209999999996,
+    "max": 58.94926
+  },
+  "runs": [
+    {
+      "perSecond": 36694.1,
+      "p50": 0.228041,
+      "p99": 0.942375,
+      "requests": 366941,
+      "unexpected": 0,
+      "generatorCpu": 58.94926
+    },
+    {
+      "perSecond": 33538.9,
+      "p50": 0.23125,
+      "p99": 1.174,
+      "requests": 335389,
+      "unexpected": 0,
+      "generatorCpu": 56.134209999999996
+    },
+    {
+      "perSecond": 36785,
+      "p50": 0.228625,
+      "p99": 1.24425,
+      "requests": 367850,
+      "unexpected": 0,
+      "generatorCpu": 58.70258
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "plain",
+  "condition": "all",
+  "measuredAt": "2026-12-27T00:39:22.316Z",
+  "node": "v26.15.1",
+  "connections": 10,
+  "warmupSeconds": 5,
+  "seconds": 10,
+  "loadAverage": {
+    "before": 5.86,
+    "after": 6.03
+  },
+  "perSecond": {
+    "median": 69.1616766467066,
+    "min": 69.061876247505,
+    "max": 69.33066933066934
+  },
+  "p50": {
+    "median": 128.143541,
+    "min": 127.528125,
+    "max": 128.237917
+  },
+  "p99": {
+    "median": 292.208708,
+    "min": 280.55875,
+    "max": 327.386791
+  },
+  "generatorCpu": {
+    "median": 16.80994005994006,
+    "min": 16.60111776447106,
+    "max": 16.930069860279442
+  },
+  "runs": [
+    {
+      "perSecond": 69.1616766467066,
+      "p50": 128.143541,
+      "p99": 327.386791,
+      "requests": 693,
+      "unexpected": 0,
+      "generatorCpu": 16.60111776447106
+    },
+    {
+      "perSecond": 69.33066933066934,
+      "p50": 127.528125,
+      "p99": 292.208708,
+      "requests": 694,
+      "unexpected": 0,
+      "generatorCpu": 16.80994005994006
+    },
+    {
+      "perSecond": 69.061876247505,
+      "p50": 128.237917,
+      "p99": 280.55875,
+      "requests": 692,
+      "unexpected": 0,
+      "generatorCpu": 16.930069860279442
+    }
+  ]
+}
